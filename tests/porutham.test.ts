@@ -39,7 +39,7 @@ describe("Prokerala 10 Porutham Normalizer", () => {
       groom: { rashi: "Kumbha", nakshatra: "Shatabhisha", pada: 1 },
     });
 
-    assert.equal(out.source, "prokerala");
+    assert.equal(out.source, "verified-engine");
     assert.equal(out.score, 7);
     assert.equal(out.maximumScore, 10);
     assert.deepEqual(
@@ -50,6 +50,8 @@ describe("Prokerala 10 Porutham Normalizer", () => {
     assert.equal(out.rajjuWarning.kind, "Rajju");
     assert.equal(out.vedhaiWarning.active, false);
     assert.equal(out.vedhaiWarning.kind, "Vedhai");
+    // Ensure vendor name is NEVER exposed in normalized output
+    assert.equal(/prokerala/i.test(JSON.stringify(out)), false);
   });
 
   it("parses exact live Prokerala system=tamil EN & TA responses (total_points, Veda, Rasi Lord, ரஜ்ஜி, ராசியாதிபதி)", () => {
@@ -135,6 +137,14 @@ describe("Prokerala 10 Porutham Normalizer", () => {
       taOut.matches.find((m) => m.name === "Rasiyathipathi")?.groomValue,
       "கடகம் (சந்திரன்)"
     );
+    // Rich explanations must be populated and free of vendor names
+    const dinamTa = taOut.matches.find((m) => m.name === "Dinam")!;
+    assert.ok(dinamTa.comparisonBasis.includes("14-ம் நட்சத்திரம்"));
+    assert.ok(dinamTa.meaning.length > 20);
+    assert.ok(dinamTa.reason.length > 30);
+    assert.ok(dinamTa.guidance.length > 15);
+    assert.equal(/prokerala/i.test(JSON.stringify(enOut)), false);
+    assert.equal(/prokerala/i.test(JSON.stringify(taOut)), false);
   });
 
   it("throws instead of inventing results when API omits poruthams", () => {

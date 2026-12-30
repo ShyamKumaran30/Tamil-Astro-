@@ -495,7 +495,7 @@ export function MarriagePoruthamPanel({
             </h2>
             <p className="mt-1 text-sm text-[#7b5720]">
               {locale === "ta"
-                ? "திருக்கணித (Lahiri) கணிப்பு · 10 பொருத்தம் (Prokerala API)"
+                ? "திருக்கணித (Lahiri) கணிப்பு · 10 பொருத்தம்"
                 : "Horoscope matching · 10 Porutham · Thirukanitha (Lahiri)"}
             </p>
           </div>
@@ -531,8 +531,8 @@ export function MarriagePoruthamPanel({
               />
               <span>
                 {locale === "ta"
-                  ? "பிறப்பு விவரங்களில் இருந்து கணிக்கப்பட்ட சந்திர நட்சத்திரம் & பாதம் மட்டும் Prokerala Porutham API-க்கு சர்வர் வழியாக அனுப்பப்படும் என்பதை அறிந்து சம்மதிக்கிறேன். (பெயர்கள் AI-க்கு அனுப்பப்படாது.)"
-                  : "I consent to calculating Moon star & pada from these birth details and querying Prokerala Porutham API from the server to compute the 10 Poruthams. (Names and birth details are never sent to AI.)"}
+                  ? "பிறப்பு விவரங்களில் இருந்து கணிக்கப்பட்ட சந்திர ராசி, நட்சத்திரம் & பாதம் பாதுகாப்பான சர்வர் பொருத்த சேவை மூலம் சரிபார்க்கப்படும் என்பதை அறிந்து சம்மதிக்கிறேன். (பெயர்கள் மற்றும் பிறப்பு விவரங்கள் AI-க்கு அனுப்பப்படாது.)"
+                  : "I consent to processing these birth details securely on the server to calculate Moon Rasi, Nakshatra, Pada, and the 10 Poruthams. (Names and birth details are never sent to AI.)"}
               </span>
             </label>
 
@@ -559,7 +559,7 @@ export function MarriagePoruthamPanel({
             </div>
           )}
 
-          {/* Calculated Thirukanitha Star Profiles (always shown after submit, even if Prokerala fails) */}
+          {/* Calculated Thirukanitha Star Profiles (always shown after submit) */}
           {response && (
             <div className="grid gap-3 sm:grid-cols-2">
               {[
@@ -648,8 +648,8 @@ export function MarriagePoruthamPanel({
               <p className="text-xs text-[#f4cf77]">
                 {porutham
                   ? locale === "ta"
-                    ? "Prokerala API · நேரடி கணிப்பு"
-                    : "Verified Prokerala API Result"
+                    ? "திருக்கணித கணிப்பு · 10 பொருத்த முடிவு"
+                    : "Thirukanitha 10-Porutham Result"
                   : locale === "ta"
                     ? "இருவரின் விவரங்களை உள்ளிட்டுக் கணிக்கவும்"
                     : "Enter both details to check 10 Poruthams"}
@@ -664,7 +664,7 @@ export function MarriagePoruthamPanel({
                   <p className="mt-3 text-xs leading-relaxed">
                     {locale === "ta"
                       ? "தினம், கணம், மகேந்திரம், ஸ்திரீ தீர்க்கம், யோனி, ராசி, ராசி அதிபதி, வசியம், ரஜ்ஜு, வேதை ஆகிய 10 பொருத்தங்களும் இங்கு காட்டப்படும்."
-                      : "All 10 Poruthams (Dinam, Ganam, Mahendram, Sthree Deergham, Yoni, Rasi, Rasiyathipathi, Vasyam, Rajju, Vedhai) will appear here from Prokerala API."}
+                      : "All 10 Poruthams (Dinam, Ganam, Mahendram, Sthree Deergham, Yoni, Rasi, Rasiyathipathi, Vasyam, Rajju, Vedhai) will appear here with full explanations."}
                   </p>
                 </div>
               ) : (
@@ -686,43 +686,36 @@ export function MarriagePoruthamPanel({
                     </span>
                   </div>
 
-                  {/* Separate Rajju & Vedhai Warnings */}
-                  <div className="space-y-2">
-                    <div
-                      className={`rounded-xl border px-3.5 py-2.5 text-xs ${
-                        porutham.rajjuWarning.active
-                          ? "border-[#b91c1c] bg-[#fef2f2] text-[#7f1d1d]"
-                          : "border-[#15803d]/40 bg-[#f0fdf4] text-[#14532d]"
-                      }`}
-                    >
-                      <p className="flex items-center gap-1.5 font-bold">
-                        <ShieldAlert className="h-4 w-4 shrink-0" />
-                        <span>
-                          {locale === "ta"
-                            ? porutham.rajjuWarning.titleTa
-                            : porutham.rajjuWarning.titleEn}
-                        </span>
-                      </p>
-                      <p className="mt-1 text-[11px]">{porutham.rajjuWarning.detail}</p>
-                    </div>
-
-                    <div
-                      className={`rounded-xl border px-3.5 py-2.5 text-xs ${
-                        porutham.vedhaiWarning.active
-                          ? "border-[#b91c1c] bg-[#fef2f2] text-[#7f1d1d]"
-                          : "border-[#15803d]/40 bg-[#f0fdf4] text-[#14532d]"
-                      }`}
-                    >
-                      <p className="flex items-center gap-1.5 font-bold">
-                        <ShieldAlert className="h-4 w-4 shrink-0" />
-                        <span>
-                          {locale === "ta"
-                            ? porutham.vedhaiWarning.titleTa
-                            : porutham.vedhaiWarning.titleEn}
-                        </span>
-                      </p>
-                      <p className="mt-1 text-[11px]">{porutham.vedhaiWarning.detail}</p>
-                    </div>
+                  {/* Separate Rajju & Vedhai Warnings with detailed reasoning */}
+                  <div className="space-y-2.5">
+                    {[porutham.rajjuWarning, porutham.vedhaiWarning].map((warn) => (
+                      <div
+                        key={warn.kind}
+                        className={`rounded-xl border px-3.5 py-3 text-xs ${
+                          warn.active
+                            ? "border-[#b91c1c] bg-[#fef2f2] text-[#7f1d1d]"
+                            : "border-[#15803d]/40 bg-[#f0fdf4] text-[#14532d]"
+                        }`}
+                      >
+                        <p className="flex items-center gap-1.5 font-extrabold">
+                          <ShieldAlert className="h-4 w-4 shrink-0" />
+                          <span>
+                            {locale === "ta" ? warn.titleTa : warn.titleEn}
+                          </span>
+                        </p>
+                        <p className="mt-1 text-[11px] font-semibold opacity-90">
+                          {warn.comparisonBasis}
+                        </p>
+                        <p className="mt-1 text-[11px] leading-relaxed">
+                          {warn.detail}
+                        </p>
+                        {warn.active && (
+                          <p className="mt-1.5 border-t border-current/20 pt-1.5 text-[11px] italic">
+                            {warn.guidance}
+                          </p>
+                        )}
+                      </div>
+                    ))}
                   </div>
 
                   {/* 10 Tap-to-Expand Porutham Rows */}
@@ -774,14 +767,59 @@ export function MarriagePoruthamPanel({
                                 transition={{ duration: 0.22 }}
                                 className="overflow-hidden"
                               >
-                                <div className="mb-2.5 rounded-xl bg-[#fdf6eb] p-3 text-[11px] text-[#4a262a]">
-                                  <p className="font-semibold">
-                                    {locale === "ta" ? "மணமகள்:" : "Bride:"}{" "}
-                                    <span className="font-normal">{item.brideValue}</span>{" "}
-                                    · {locale === "ta" ? "மணமகன்:" : "Groom:"}{" "}
-                                    <span className="font-normal">{item.groomValue}</span>
+                                <div className="mb-3 space-y-2 rounded-xl border border-[#ebd8b5] bg-[#fdf6eb] p-3.5 text-[11.5px] leading-relaxed text-[#3b1c47]">
+                                  {/* Bride vs Groom compared values */}
+                                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                    <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-[#3f1452] ring-1 ring-[#e2d0b4]">
+                                      {locale === "ta" ? "மணமகள்:" : "Bride:"}{" "}
+                                      <strong className="font-bold">{item.brideValue}</strong>
+                                    </span>
+                                    <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-[#3f1452] ring-1 ring-[#e2d0b4]">
+                                      {locale === "ta" ? "மணமகன்:" : "Groom:"}{" "}
+                                      <strong className="font-bold">{item.groomValue}</strong>
+                                    </span>
+                                  </div>
+
+                                  {/* Exact count / pair compared */}
+                                  <p className="font-bold text-[#5e2a70]">
+                                    {item.comparisonBasis}
                                   </p>
-                                  <p className="mt-1 leading-relaxed">{item.reason}</p>
+
+                                  {/* What this porutham means */}
+                                  <p>
+                                    <strong className="text-[#2b1038]">
+                                      {locale === "ta" ? "பொருள்: " : "Meaning: "}
+                                    </strong>
+                                    {item.meaning}
+                                  </p>
+
+                                  {/* Why it matched or did not match */}
+                                  <div
+                                    className={`rounded-lg border px-2.5 py-2 ${
+                                      item.match
+                                        ? "border-[#15803d]/30 bg-[#f0fdf4] text-[#14532d]"
+                                        : "border-[#b91c1c]/30 bg-[#fef2f2] text-[#7f1d1d]"
+                                    }`}
+                                  >
+                                    <strong>
+                                      {item.match
+                                        ? locale === "ta"
+                                          ? "ஏன் பொருந்துகிறது: "
+                                          : "Why it matches: "
+                                        : locale === "ta"
+                                          ? "ஏன் பொருந்தவில்லை: "
+                                          : "Why it does not match: "}
+                                    </strong>
+                                    {item.reason}
+                                  </div>
+
+                                  {/* Calm traditional guidance */}
+                                  <p className="text-[11px] text-[#5e4268]">
+                                    <strong className="text-[#3f1452]">
+                                      {locale === "ta" ? "வழிகாட்டுதல்: " : "Guidance: "}
+                                    </strong>
+                                    {item.guidance}
+                                  </p>
                                 </div>
                               </motion.div>
                             )}

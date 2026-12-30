@@ -273,20 +273,23 @@ export async function POST(req: Request) {
         porutham,
       });
     } catch (apiErr) {
-      const rawMsg = apiErr instanceof Error ? apiErr.message : "Prokerala API failed";
-      const missingCreds = rawMsg === "PROKERALA_CREDENTIALS_MISSING";
+      const rawMsg =
+        apiErr instanceof Error ? apiErr.message : "Matching service failed";
+      const missingCreds = rawMsg === "MATCHING_CREDENTIALS_MISSING";
       return NextResponse.json(
         {
           ...calculatedProfiles,
           porutham: null,
-          errorCode: missingCreds ? "PROKERALA_NOT_CONFIGURED" : "PROKERALA_API_ERROR",
+          errorCode: missingCreds
+            ? "SERVICE_NOT_CONFIGURED"
+            : "MATCHING_SERVICE_ERROR",
           error: missingCreds
             ? locale === "ta"
-              ? "Prokerala Porutham API விசைகள் (PROKERALA_CLIENT_ID / PROKERALA_CLIENT_SECRET) சர்வரில் இன்னும் அமைக்கப்படவில்லை. ராசி & நட்சத்திரக் கணிப்பு மட்டும் கீழே காட்டப்பட்டுள்ளது."
-              : "Prokerala Porutham API secrets (PROKERALA_CLIENT_ID / PROKERALA_CLIENT_SECRET) are not configured on the server yet. Calculated Moon Rasi, Nakshatra & Pada are shown below — no Porutham score was invented."
+              ? "திருமணப் பொருத்த சேவை தற்காலிகமாக அமைக்கப்படவில்லை. ராசி & நட்சத்திரக் கணிப்பு மட்டும் கீழே காட்டப்பட்டுள்ளது."
+              : "The 10-Porutham matching service is not configured on the server yet. Calculated Moon Rasi, Nakshatra & Pada are shown below — no score was invented."
             : locale === "ta"
-              ? `Prokerala API இணைப்புப் பிழை: ${rawMsg}. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.`
-              : `Prokerala Porutham API error: ${rawMsg}. Please try again shortly — no result was fabricated.`,
+              ? "திருமணப் பொருத்த சேவையில் தற்காலிக இணைப்புப் பிழை. தயவுசெய்து சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்."
+              : "Temporary error connecting to the matching service. Please try again shortly — no result was fabricated.",
         },
         { status: missingCreds ? 503 : 502 }
       );

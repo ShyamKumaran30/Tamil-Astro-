@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "நட்சத்திர வழி • Natchathira Vazhi | Jathagam, Porutham & Kovil Tharisanam",
   description:
-    "Bilingual Tamil & English Vedic Astrology platform featuring verified Thirukanitha (Lahiri) Jathagam, 10 Marriage Porutham matching via Prokerala API, Daily Panchangam, AI விளக்கம், and Rashi Kovil Tharisanam.",
+    "Bilingual Tamil & English Vedic Astrology platform featuring verified Thirukanitha (Lahiri) Jathagam, 10 Marriage Porutham matching, Daily Panchangam, AI விளக்கம், and Rashi Kovil Tharisanam.",
 };
 
 export default function RootLayout({

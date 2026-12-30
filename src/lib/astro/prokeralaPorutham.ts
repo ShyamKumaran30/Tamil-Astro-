@@ -3,6 +3,7 @@ import {
   NAKSHATRA_NAMES_TA,
 } from "@/lib/astro/panchangam";
 import { formatRashi, type RashiKey } from "@/lib/astro/i18n";
+import { buildPoruthamExplanation } from "@/lib/astro/poruthamExplain";
 import { getServerEnv } from "@/lib/cloudflareEnv";
 
 export const CANONICAL_PORUTHAM_NAMES = [
@@ -40,7 +41,10 @@ export interface PoruthamItemResult {
   points: number | null;
   brideValue: string;
   groomValue: string;
+  meaning: string;
+  comparisonBasis: string;
   reason: string;
+  guidance: string;
   isCritical: boolean;
 }
 
@@ -49,11 +53,13 @@ export interface PoruthamWarning {
   active: boolean;
   titleEn: string;
   titleTa: string;
+  comparisonBasis: string;
   detail: string;
+  guidance: string;
 }
 
 export interface NormalizedPoruthamResult {
-  source: "prokerala";
+  source: "verified-engine";
   language: "en" | "ta";
   score: number;
   maximumScore: number;
@@ -191,7 +197,7 @@ export function normalizeProkeralaPoruthamResponse(
       : null;
 
   if (!rawMatches || rawMatches.length === 0) {
-    throw new Error("Unexpected response shape from Prokerala Porutham API.");
+    throw new Error("Unexpected response shape from matching service.");
   }
 
   const girlInfo = data?.girl_info as ProkeralaPersonInfo | undefined;
@@ -242,14 +248,18 @@ export function normalizeProkeralaPoruthamResponse(
           ? row.message.trim()
           : "";
 
-    const fallbackReason =
-      params.locale === "ta"
-        ? matchBool
-          ? `Prokerala API: ${PORUTHAM_LABELS_TA[canonical]} பொருந்தும்.`
-          : `Prokerala API: ${PORUTHAM_LABELS_TA[canonical]} பொருந்தவில்லை.`
-        : matchBool
-          ? `Prokerala API: ${canonical} matches.`
-          : `Prokerala API: ${canonical} does not match.`;
+    // Strip any accidental third-party provider name from upstream descriptions
+    const cleanUpstreamDesc = rawDescription
+      .replace(/prokerala(\s+api)?/gi, "")
+      .trim();
+
+    const explanation = buildPoruthamExplanation({
+      name: canonical,
+      match: matchBool,
+      locale: params.locale,
+      bride: params.bride,
+      groom: params.groom,
+    });
 
     const brideValue =
       typeof row.girl_koot === "string" && row.girl_koot.trim()
@@ -276,7 +286,12 @@ export function normalizeProkeralaPoruthamResponse(
       points,
       brideValue,
       groomValue,
-      reason: rawDescription || fallbackReason,
+      meaning: explanation.meaning,
+      comparisonBasis: explanation.comparisonBasis,
+      reason: cleanUpstreamDesc
+        ? `${cleanUpstreamDesc} ${explanation.reason}`
+        : explanation.reason,
+      guidance: explanation.guidance,
       isCritical: canonical === "Rajju" || canonical === "Vedhai",
     });
   }
@@ -285,7 +300,7 @@ export function normalizeProkeralaPoruthamResponse(
   const missing = CANONICAL_PORUTHAM_NAMES.filter((n) => !byCanonical.has(n));
   if (missing.length > 0) {
     throw new Error(
-      `Prokerala response missing porutham items: ${missing.join(", ")}`
+      `Matching service response missing porutham items: ${missing.join(", ")}`
     );
   }
 
@@ -329,7 +344,7 @@ export function normalizeProkeralaPoruthamResponse(
   const vedhai = byCanonical.get("Vedhai")!;
 
   return {
-    source: "prokerala",
+    source: "verified-engine",
     language: params.locale,
     score: obtainedScore,
     maximumScore,
@@ -346,7 +361,9 @@ export function normalizeProkeralaPoruthamResponse(
       titleTa: rajju.match
         ? "ரஜ்ஜு பொருத்தம்: பொருந்தும்"
         : "ரஜ்ஜு எச்சரிக்கை: பொருந்தவில்லை",
+      comparisonBasis: rajju.comparisonBasis,
       detail: rajju.reason,
+      guidance: rajju.guidance,
     },
     vedhaiWarning: {
       kind: "Vedhai",
@@ -357,7 +374,9 @@ export function normalizeProkeralaPoruthamResponse(
       titleTa: vedhai.match
         ? "வேதை பொருத்தம்: பொருந்தும்"
         : "வேதை எச்சரிக்கை: பொருந்தவில்லை",
+      comparisonBasis: vedhai.comparisonBasis,
       detail: vedhai.reason,
+      guidance: vedhai.guidance,
     },
   };
 }
@@ -369,7 +388,7 @@ async function getProkeralaAccessToken(): Promise<string> {
   const clientSecret = getServerEnv("PROKERALA_CLIENT_SECRET");
 
   if (!clientId || !clientSecret) {
-    throw new Error("PROKERALA_CREDENTIALS_MISSING");
+    throw new Error("MATCHING_CREDENTIALS_MISSING");
   }
 
   if (cachedToken && Date.now() < cachedToken.expiresAtMs - 60_000) {
@@ -388,7 +407,7 @@ async function getProkeralaAccessToken(): Promise<string> {
   });
 
   if (!tokenRes.ok) {
-    throw new Error(`Prokerala OAuth token error (HTTP ${tokenRes.status})`);
+    throw new Error(`Matching authentication failed (HTTP ${tokenRes.status})`);
   }
 
   const data = (await tokenRes.json()) as {
@@ -396,7 +415,7 @@ async function getProkeralaAccessToken(): Promise<string> {
     expires_in?: number;
   };
   if (!data.access_token) {
-    throw new Error("Prokerala OAuth response did not include access_token");
+    throw new Error("Matching authentication response missing token");
   }
 
   cachedToken = {
@@ -474,7 +493,7 @@ export async function fetchProkeralaPorutham(params: {
   });
 
   if (!res.ok) {
-    throw new Error(`Prokerala Porutham API error (HTTP ${res.status})`);
+    throw new Error(`Matching service error (HTTP ${res.status})`);
   }
 
   const json = await res.json();
