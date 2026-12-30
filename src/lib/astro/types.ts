@@ -67,6 +67,59 @@ export interface MuhurtaWindow {
   descriptionTa: string;
 }
 
+export interface PanchangAngaTransition {
+  index: number;
+  name: string;
+  nameTa: string;
+  endIso: string;
+  endLocal: string;
+  nextIndex: number;
+  nextName: string;
+  nextNameTa: string;
+}
+
+export interface PanchangAngaDetail {
+  atSunrise: {
+    index: number;
+    name: string;
+    nameTa: string;
+  };
+  endIso: string | null;
+  endLocal: string | null;
+  next: {
+    index: number;
+    name: string;
+    nameTa: string;
+  } | null;
+  transitions: PanchangAngaTransition[];
+  /** True when the same anga runs through the next sunrise (Adhika / repeated). */
+  isRepeated: boolean;
+  /** True when 2+ transitions happen before the next sunrise (Kshaya / skipped). */
+  hasSkipped: boolean;
+}
+
+export interface TamilDateInfo {
+  monthEn: string;
+  monthTa: string;
+  rashi: RashiKey;
+  day: number;
+  sankrantiIso: string;
+  sankrantiLocal: string;
+  dayOneDateLocal: string;
+}
+
+export interface PanchangSettings {
+  ayanamsa: "lahiri" | "raman" | "kp";
+  ayanamsaLabel: string;
+  tradition: "Thirukanitha";
+  sunriseDefinition: string;
+  tamilMonthRule: string;
+  place?: string;
+  timezone: string;
+  latitude: number;
+  longitude: number;
+}
+
 export interface DoubleTransitWindow {
   startAge: number;
   endAge: number;
@@ -156,13 +209,27 @@ export interface ChartPayload {
     varaTa: string;
     sunriseLocal: string;
     sunsetLocal: string;
+    nextSunriseLocal?: string;
     tithi: string;
     tithiTa: string;
+    nakshatra?: string;
+    nakshatraTa?: string;
     yoga: string;
     yogaTa: string;
     karana: string;
     karanaTa: string;
     auspiciousnessScore: number;
+    tamilDate?: TamilDateInfo;
+    angam?: {
+      tithi: PanchangAngaDetail;
+      nakshatra: PanchangAngaDetail;
+      yoga: PanchangAngaDetail;
+      karana: PanchangAngaDetail;
+    };
+    rahuKalam?: { startLocal: string; endLocal: string };
+    yamagandam?: { startLocal: string; endLocal: string };
+    gulikai?: { startLocal: string; endLocal: string };
+    settings?: PanchangSettings;
     windows: MuhurtaWindow[];
   };
   flags: {

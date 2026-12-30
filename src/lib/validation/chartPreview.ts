@@ -9,7 +9,7 @@ export const chartPreviewRequestSchema = z.object({
   place: z.string().trim().min(2, "Enter a birth city or place").max(120),
   precision: z.enum(["exact", "approximate", "unknown"]).default("exact"),
   ayanamsa: z.enum(["lahiri", "raman", "kp"]).default("lahiri"),
-  nodeType: z.enum(["true", "mean"]).default("true"),
+  nodeType: z.enum(["true", "mean"]).default("mean"),
   locale: z.enum(["en", "ta"]).default("en"),
   targetDateLocal: z
     .string()

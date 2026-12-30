@@ -5,7 +5,7 @@ import type { ChartPayload } from "@/lib/astro/types";
 import { getCachedChartSnapshot, saveChartSnapshot } from "@/lib/db";
 import { chartPreviewRequestSchema } from "@/lib/validation/chartPreview";
 
-const ENGINE_VERSION = "jpl-lahiri-v5";
+const ENGINE_VERSION = "jpl-lahiri-v6";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);

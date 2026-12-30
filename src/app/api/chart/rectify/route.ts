@@ -4,7 +4,7 @@ import { createAstroProvider } from "@/lib/astro/providerAdapter";
 import { format12HourTime, shiftBirthDateTime } from "@/lib/astro/timeFormat";
 import { chartPreviewRequestSchema } from "@/lib/validation/chartPreview";
 
-const ENGINE_VERSION = "jpl-lahiri-v5";
+const ENGINE_VERSION = "jpl-lahiri-v6";
 const OFFSETS = [-30, -15, 0, 15, 30] as const;
 
 export async function POST(req: Request) {

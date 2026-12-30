@@ -7,6 +7,18 @@ import {
 import type { AstroLocale } from "@/lib/astro/locale";
 import type { ResolvedBirthInput } from "@/lib/astro/normalizeInput";
 import { localToUtcIso } from "@/lib/astro/normalizeInput";
+import {
+  computeAyanamsaDeg,
+  computeDailyPanchangam,
+  getKaranaPair,
+  getTropicalLongitude,
+  NAKSHATRA_NAMES_EN as NAKSHATRA_NAMES,
+  TAMIL_MONTHS,
+  TITHI_NAMES_EN,
+  TITHI_NAMES_TA,
+  wrap360,
+  YOGA_NAMES,
+} from "@/lib/astro/panchangam";
 import type {
   AntardashaPeriod,
   ChartPayload,
@@ -14,39 +26,8 @@ import type {
   DignityLevel,
   DoubleTransitWindow,
   GrahaKey,
-  MuhurtaWindow,
   PlanetPosition,
 } from "@/lib/astro/types";
-
-const NAKSHATRA_NAMES = [
-  "Ashwini",
-  "Bharani",
-  "Krittika",
-  "Rohini",
-  "Mrigashira",
-  "Ardra",
-  "Punarvasu",
-  "Pushya",
-  "Ashlesha",
-  "Magha",
-  "Purva Phalguni",
-  "Uttara Phalguni",
-  "Hasta",
-  "Chitra",
-  "Swati",
-  "Vishakha",
-  "Anuradha",
-  "Jyeshtha",
-  "Mula",
-  "Purva Ashadha",
-  "Uttara Ashadha",
-  "Shravana",
-  "Dhanishta",
-  "Shatabhisha",
-  "Purva Bhadrapada",
-  "Uttara Bhadrapada",
-  "Revati",
-] as const;
 
 const DASHA_SEQUENCE: Array<{ lord: GrahaKey; years: number }> = [
   { lord: "ketu", years: 7 },
@@ -135,75 +116,9 @@ const NATURAL_ENEMIES: Record<GrahaKey, GrahaKey[]> = {
   ketu: ["sun", "moon"],
 };
 
-const TITHI_NAMES_EN = [
-  "Shukla Pratipada", "Shukla Dwitiya", "Shukla Tritiya", "Shukla Chaturthi", "Shukla Panchami",
-  "Shukla Shashthi", "Shukla Saptami", "Shukla Ashtami", "Shukla Navami", "Shukla Dashami",
-  "Shukla Ekadashi", "Shukla Dwadashi", "Shukla Trayodashi", "Shukla Chaturdashi", "Purnima",
-  "Krishna Pratipada", "Krishna Dwitiya", "Krishna Tritiya", "Krishna Chaturthi", "Krishna Panchami",
-  "Krishna Shashthi", "Krishna Saptami", "Krishna Ashtami", "Krishna Navami", "Krishna Dashami",
-  "Krishna Ekadashi", "Krishna Dwadashi", "Krishna Trayodashi", "Krishna Chaturdashi", "Amavasya",
-];
-
-const TITHI_NAMES_TA = [
-  "சுக்ல பிரதமை", "சுக்ல துதியை", "சுக்ல திருதியை", "சுக்ல சதுர்த்தி", "சுக்ல பஞ்சமி",
-  "சுக்ல சஷ்டி", "சுக்ல சப்தமி", "சுக்ல அஷ்டமி", "சுக்ல நவமி", "சுக்ல தசமி",
-  "சுக்ல ஏகாதசி", "சுக்ல துவாதசி", "சுக்ல திரயோதசி", "சுக்ல சதுர்த்தசி", "பௌர்ணமி",
-  "கிருஷ்ண பிரதமை", "கிருஷ்ண துதியை", "கிருஷ்ண திருதியை", "கிருஷ்ண சதுர்த்தி", "கிருஷ்ண பஞ்சமி",
-  "கிருஷ்ண சஷ்டி", "கிருஷ்ண சப்தமி", "கிருஷ்ண அஷ்டமி", "கிருஷ்ண நவமி", "கிருஷ்ண தசமி",
-  "கிருஷ்ண ஏகாதசி", "கிருஷ்ண துவாதசி", "கிருஷ்ண திரயோதசி", "கிருஷ்ண சதுர்த்தசி", "அமாவாசை",
-];
-
-const YOGA_NAMES = [
-  ["Vishkambha", "விஷ்கம்பம்"], ["Priti", "பிரிதி"], ["Ayushman", "ஆயுஷ்மான்"],
-  ["Saubhagya", "சௌபாக்கியம்"], ["Shobhana", "சோபனம்"], ["Atiganda", "அதிகண்டம்"],
-  ["Sukarma", "சுகர்மம்"], ["Dhriti", "திருதி"], ["Shoola", "சூலம்"],
-  ["Ganda", "கண்டம்"], ["Vriddhi", "விருத்தி"], ["Dhruva", "துருவம்"],
-  ["Vyaghata", "வியாகாதம்"], ["Harshana", "ஹர்ஷணம்"], ["Vajra", "வஜ்ரம்"],
-  ["Siddhi", "சித்தி"], ["Vyatipata", "வியதீபாதம்"], ["Variyan", "வரியான்"],
-  ["Parigha", "பரிகம்"], ["Shiva", "சிவம்"], ["Siddha", "சித்தம்"],
-  ["Sadhya", "சாத்தியம்"], ["Shubha", "சுபம்"], ["Shukla", "சுக்லம்"],
-  ["Brahma", "பிரம்மம்"], ["Indra", "இந்திரம்"], ["Vaidhriti", "வைதிருதி"],
-];
-
-const KARANA_CYCLE = [
-  ["Bava", "பவம்"], ["Balava", "பாலவம்"], ["Kaulava", "கௌலவம்"],
-  ["Taitila", "தைதுலம்"], ["Garaja", "கரசை"], ["Vanija", "வணிசை"], ["Vishti", "பத்திரை"],
-];
-
-function wrap360(deg: number): number {
-  return ((deg % 360) + 360) % 360;
-}
-
 function angularDiff(a: number, b: number): number {
   const d = Math.abs(wrap360(a) - wrap360(b));
   return d > 180 ? 360 - d : d;
-}
-
-function computeAyanamsaDeg(
-  astroTime: Astronomy.AstroTime,
-  type: "lahiri" | "raman" | "kp"
-): number {
-  // J2000.0 is ut = 0 in astronomy-engine
-  const centuriesSinceJ2000 = astroTime.ut / 36525.0;
-  // Precession in longitude ~5028.796195"/century = 1.3968878 deg/century
-  const precessionDeg =
-    1.3968878 * centuriesSinceJ2000 +
-    0.0003086 * centuriesSinceJ2000 * centuriesSinceJ2000;
-
-  if (type === "raman") {
-    return 22.4602778 + precessionDeg;
-  }
-  if (type === "kp") {
-    return 23.7586111 + precessionDeg;
-  }
-  // Lahiri (Chitra Paksha)
-  return 23.8530556 + precessionDeg;
-}
-
-function getTropicalLongitude(body: Astronomy.Body, time: Astronomy.AstroTime): number {
-  const vec = Astronomy.GeoVector(body, time, true);
-  const ecl = Astronomy.Ecliptic(vec);
-  return wrap360(ecl.elon);
 }
 
 function getMeanRahuTropical(time: Astronomy.AstroTime): number {
@@ -543,242 +458,6 @@ function computeVimshottariDashas(
   return { janmaDasha, dashas };
 }
 
-function formatLocalHHMM(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
-}
-
-function computePanchangAndMuhurta(
-  targetDateLocal: string,
-  latitude: number,
-  longitude: number,
-  timezone: string,
-  ayanamsaType: "lahiri" | "raman" | "kp"
-): ChartPayload["panchang"] {
-  const midnightUtcIso = localToUtcIso(targetDateLocal, "00:00", timezone);
-  const noonUtcIso = localToUtcIso(targetDateLocal, "12:00", timezone);
-  const midnightDate = new Date(midnightUtcIso);
-  const noonDate = new Date(noonUtcIso);
-  const observer = new Astronomy.Observer(latitude, longitude, 0);
-
-  const rise = Astronomy.SearchRiseSet(
-    Astronomy.Body.Sun,
-    observer,
-    +1,
-    midnightDate,
-    1.5
-  );
-  const set = Astronomy.SearchRiseSet(
-    Astronomy.Body.Sun,
-    observer,
-    -1,
-    rise ? rise.date : midnightDate,
-    1.5
-  );
-
-  const sunriseDate = rise?.date ?? new Date(midnightDate.getTime() + 6.5 * 3600000);
-  const sunsetDate = set?.date ?? new Date(midnightDate.getTime() + 18 * 3600000);
-
-  const dayDurationMs = sunsetDate.getTime() - sunriseDate.getTime();
-  const eighthMs = dayDurationMs / 8;
-
-  // Weekday (0=Sun..6=Sat) in target timezone
-  const weekdayStr = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    weekday: "short",
-  }).format(noonDate);
-  const weekdayMap: Record<string, { idx: number; en: string; ta: string }> = {
-    Sun: { idx: 0, en: "Sunday (Ravi-vara)", ta: "ஞாயிற்றுக்கிழமை" },
-    Mon: { idx: 1, en: "Monday (Soma-vara)", ta: "திங்கட்கிழமை" },
-    Tue: { idx: 2, en: "Tuesday (Mangala-vara)", ta: "செவ்வாய்க்கிழமை" },
-    Wed: { idx: 3, en: "Wednesday (Budha-vara)", ta: "புதன்கிழமை" },
-    Thu: { idx: 4, en: "Thursday (Guru-vara)", ta: "வியாழக்கிழமை" },
-    Fri: { idx: 5, en: "Friday (Shukra-vara)", ta: "வெள்ளிக்கிழமை" },
-    Sat: { idx: 6, en: "Saturday (Shani-vara)", ta: "சனிக்கிழமை" },
-  };
-  const vara = weekdayMap[weekdayStr] ?? weekdayMap.Sat;
-
-  // Traditional 8-part daytime indices (1-based: 1..8)
-  const RAHU_SLOT = [8, 2, 7, 5, 6, 4, 3];
-  const YAMA_SLOT = [5, 4, 3, 2, 1, 7, 6];
-  const GULIKA_SLOT = [7, 6, 5, 4, 3, 2, 1];
-  const AMRITA_SLOT = [4, 6, 2, 3, 5, 1, 7];
-
-  const slotWindow = (slot1Based: number) => {
-    const start = new Date(sunriseDate.getTime() + (slot1Based - 1) * eighthMs);
-    const end = new Date(start.getTime() + eighthMs);
-    return {
-      startLocal: formatLocalHHMM(start, timezone),
-      endLocal: formatLocalHHMM(end, timezone),
-    };
-  };
-
-  const solarNoonMs = sunriseDate.getTime() + dayDurationMs / 2;
-  const muhurtaMs = dayDurationMs / 15; // 1 daytime muhurta (~48 min)
-  const abhijitStart = new Date(solarNoonMs - muhurtaMs / 2);
-  const abhijitEnd = new Date(solarNoonMs + muhurtaMs / 2);
-
-  const brahmaStart = new Date(sunriseDate.getTime() - 96 * 60000);
-  const brahmaEnd = new Date(sunriseDate.getTime() - 48 * 60000);
-
-  // Classical weekday-based Dur Muhurta (1-based out of 15 daytime muhurtas: Sun=0..Sat=6)
-  const DUR_SLOTS: number[] = [14, 9, 4, 8, 6, 4, 1];
-  const durSlot = DUR_SLOTS[vara.idx] ?? 1;
-  const durStart = new Date(sunriseDate.getTime() + (durSlot - 1) * muhurtaMs);
-  const durEnd = new Date(
-    sunriseDate.getTime() + (vara.idx === 6 ? 2 : durSlot) * muhurtaMs
-  );
-
-  const isWednesday = vara.idx === 3;
-  const shubhaChogSlot = (vara.idx + 1) % 7 + 1;
-  const rahuWin = slotWindow(RAHU_SLOT[vara.idx]);
-  const yamaWin = slotWindow(YAMA_SLOT[vara.idx]);
-  const gulikaWin = slotWindow(GULIKA_SLOT[vara.idx]);
-  const amritaWin = slotWindow(AMRITA_SLOT[vara.idx]);
-  const chogWin = slotWindow(shubhaChogSlot);
-
-  const windows: MuhurtaWindow[] = [
-    {
-      id: "abhijit",
-      label: isWednesday ? "Abhijit (Avoid Wed)" : "Abhijit Muhurta",
-      labelTa: isWednesday ? "அபிஜித் (புதன் தவிர்க்க)" : "அபிஜித் முகூர்த்தம்",
-      kind: isWednesday ? "ashubha" : "shubha",
-      startLocal: formatLocalHHMM(abhijitStart, timezone),
-      endLocal: formatLocalHHMM(abhijitEnd, timezone),
-      descriptionEn: isWednesday
-        ? "On Wednesdays, midday Abhijit overlaps with Dur Muhurta and is traditionally avoided for new starts."
-        : "Highly auspicious midday window for new beginnings, investments, and key initiatives.",
-      descriptionTa: isWednesday
-        ? "புதன்கிழமை நண்பகல் அபிஜித் நேரம் துர்முகூர்த்தத்துடன் இணைவதால் புதிய தொடக்கங்களுக்குத் தவிர்க்கவும்."
-        : "புதிய முயற்சிகள், முதலீடுகள் மற்றும் முக்கியத் தொடக்கங்களுக்கு மிகவும் உகந்த நண்பகல் நேரம்.",
-    },
-    {
-      id: "amrita",
-      label: "Amrita Kaal",
-      labelTa: "அமிர்த காலம்",
-      kind: "shubha",
-      startLocal: amritaWin.startLocal,
-      endLocal: amritaWin.endLocal,
-      descriptionEn: "Prosperous & fruitful period ideal for spiritual practice, agreements, and consultations.",
-      descriptionTa: "சுப காரியங்கள், ஆன்மீக வழிபாடு மற்றும் ஆலோசனைகளுக்கு நன்மை தரும் நேரம்.",
-    },
-    {
-      id: "brahma",
-      label: "Brahma Muhurta",
-      labelTa: "பிரம்ம முகூர்த்தம்",
-      kind: "shubha",
-      startLocal: formatLocalHHMM(brahmaStart, timezone),
-      endLocal: formatLocalHHMM(brahmaEnd, timezone),
-      descriptionEn: "Pre-dawn clarity window ideal for meditation, study, planning, and deep focus.",
-      descriptionTa: "தியானம், கல்வி, திட்டமிடல் மற்றும் மன ஒருமைப்பாட்டிற்குச் சிறந்த அதிகாலை நேரம்.",
-    },
-    {
-      id: "choghadiya",
-      label: "Shubha Hora / Choghadiya",
-      labelTa: "சுப ஓரை",
-      kind: "shubha",
-      startLocal: chogWin.startLocal,
-      endLocal: chogWin.endLocal,
-      descriptionEn: "Smooth flow favourable for communication, mentoring, and creative work.",
-      descriptionTa: "தகவல் பரிமாற்றம், ஆலோசனை மற்றும் ஆக்கப்பூர்வ பணிகளுக்கு உகந்த நேரம்.",
-    },
-    {
-      id: "rahu-kaal",
-      label: "Rahu Kaal",
-      labelTa: "ராகு காலம்",
-      kind: "ashubha",
-      startLocal: rahuWin.startLocal,
-      endLocal: rahuWin.endLocal,
-      descriptionEn: "Avoid major initiatives, signing binding contracts, or launching new ventures.",
-      descriptionTa: "புதிய ஒப்பந்தங்கள், முக்கியப் பயணங்கள் மற்றும் புதிய முயற்சிகளைத் தவிர்க்கவும்.",
-    },
-    {
-      id: "yamaganda",
-      label: "Yamaganda Kaal",
-      labelTa: "எமகண்டம்",
-      kind: "ashubha",
-      startLocal: yamaWin.startLocal,
-      endLocal: yamaWin.endLocal,
-      descriptionEn: "Postpone new commencements; suitable for routine maintenance and completion.",
-      descriptionTa: "புதிய செயல்களைத் தொடங்குவதைத் தவிர்த்து வழக்கமான பணிகளைச் செய்யலாம்.",
-    },
-    {
-      id: "gulika",
-      label: "Gulika Kaal",
-      labelTa: "குளிகை காலம்",
-      kind: "ashubha",
-      startLocal: gulikaWin.startLocal,
-      endLocal: gulikaWin.endLocal,
-      descriptionEn: "Repetitive influence; avoid initiating debt or tasks you do not want repeated.",
-      descriptionTa: "கடன் வாங்குதல் அல்லது மீண்டும் வரக்கூடாத செயல்களைத் தவிர்க்கவும்.",
-    },
-    {
-      id: "dur-muhurta",
-      label: "Dur Muhurta",
-      labelTa: "துர்முகூர்த்தம்",
-      kind: "ashubha",
-      startLocal: formatLocalHHMM(durStart, timezone),
-      endLocal: formatLocalHHMM(durEnd, timezone),
-      descriptionEn: "Potential friction in hasty conversations; handle discussions with patience.",
-      descriptionTa: "பேச்சுவார்த்தைகளில் பொறுமை கடைப்பிடித்து நிதானமாகச் செயல்படவும்.",
-    },
-  ];
-
-  // Tithi, Yoga, Karana anchored to Sunrise (standard Tamil & Vedic Panchang convention)
-  const sunriseTime = Astronomy.MakeTime(sunriseDate);
-  const ayan = computeAyanamsaDeg(sunriseTime, ayanamsaType);
-  const sunSid = wrap360(getTropicalLongitude(Astronomy.Body.Sun, sunriseTime) - ayan);
-  const moonSid = wrap360(getTropicalLongitude(Astronomy.Body.Moon, sunriseTime) - ayan);
-
-  const elongation = wrap360(moonSid - sunSid);
-  const tithiIdx = Math.floor(elongation / 12) % 30;
-  const yogaIdx = Math.floor(wrap360(sunSid + moonSid) / (360 / 27)) % 27;
-  const halfTithi = Math.floor(elongation / 6) % 60;
-  const karanaPair =
-    halfTithi === 0
-      ? ["Kimstughna", "கிம்ஸ்துக்னம்"]
-      : halfTithi >= 57
-        ? [["Shakuni", "சகுனி"], ["Chatushpada", "சதுஷ்பாதம்"], ["Naga", "நாகம்"]][halfTithi - 57]
-        : KARANA_CYCLE[(halfTithi - 1) % 7];
-
-  const auspiciousnessScore = 72 + ((tithiIdx % 5) * 3) + (vara.idx === 4 || vara.idx === 5 ? 6 : 0);
-
-  return {
-    dateLocal: targetDateLocal,
-    varaEn: vara.en,
-    varaTa: vara.ta,
-    sunriseLocal: formatLocalHHMM(sunriseDate, timezone),
-    sunsetLocal: formatLocalHHMM(sunsetDate, timezone),
-    tithi: TITHI_NAMES_EN[tithiIdx],
-    tithiTa: TITHI_NAMES_TA[tithiIdx],
-    yoga: YOGA_NAMES[yogaIdx][0],
-    yogaTa: YOGA_NAMES[yogaIdx][1],
-    karana: karanaPair[0],
-    karanaTa: karanaPair[1],
-    auspiciousnessScore: Math.min(96, auspiciousnessScore),
-    windows,
-  };
-}
-
-const TAMIL_MONTHS: Record<RashiKey, { en: string; ta: string }> = {
-  Mesha: { en: "Chithirai", ta: "சித்திரை" },
-  Vrishabha: { en: "Vaikasi", ta: "வைகாசி" },
-  Mithuna: { en: "Aani", ta: "ஆனி" },
-  Karka: { en: "Aadi", ta: "ஆடி" },
-  Simha: { en: "Avani", ta: "ஆவணி" },
-  Kanya: { en: "Purattasi", ta: "புரட்டாசி" },
-  Tula: { en: "Aippasi", ta: "ஐப்பசி" },
-  Vrishchika: { en: "Karthigai", ta: "கார்த்திகை" },
-  Dhanus: { en: "Margazhi", ta: "மார்கழி" },
-  Makara: { en: "Thai", ta: "தை" },
-  Kumbha: { en: "Maasi", ta: "மாசி" },
-  Meena: { en: "Panguni", ta: "பங்குனி" },
-};
-
 function computeDashaBalanceAtBirth(
   janmaDasha: GrahaKey,
   moonSiderealLon: number
@@ -847,12 +526,7 @@ function computeBirthPanchang(
   const tithiIdx = Math.floor(elongation / 12) % 30;
   const yogaIdx = Math.floor(wrap360(sunSiderealLon + moonSiderealLon) / (360 / 27)) % 27;
   const halfTithi = Math.floor(elongation / 6) % 60;
-  const karanaPair =
-    halfTithi === 0
-      ? ["Kimstughna", "கிம்ஸ்துக்னம்"]
-      : halfTithi >= 57
-        ? [["Shakuni", "சகுனி"], ["Chatushpada", "சதுஷ்பாதம்"], ["Naga", "நாகம்"]][halfTithi - 57]
-        : KARANA_CYCLE[(halfTithi - 1) % 7];
+  const karanaPair = getKaranaPair(halfTithi);
 
   return {
     tamilMonthEn: TAMIL_MONTHS[sunRashi].en,
@@ -1010,13 +684,14 @@ export function computeVedicChart(
           ? "setting"
           : "none";
 
-  const panchang = computePanchangAndMuhurta(
-    input.targetDateLocal,
-    input.latitude,
-    input.longitude,
-    input.timezone,
-    input.ayanamsa
-  );
+  const panchang = computeDailyPanchangam({
+    targetDateLocal: input.targetDateLocal,
+    latitude: input.latitude,
+    longitude: input.longitude,
+    timezone: input.timezone,
+    ayanamsaType: input.ayanamsa,
+    place: `${input.place}, ${input.country}`,
+  });
 
   const seventhHouseIdx = (lagnaInfo.rashiIndex + 6) % 12;
   const seventhHouseRashi = RASHI_ORDER[seventhHouseIdx];
