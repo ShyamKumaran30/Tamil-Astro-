@@ -1,0 +1,186 @@
+import type { RashiKey } from "@/lib/astro/i18n";
+import type { GrahaKey } from "@/lib/astro/types";
+
+export type AssetSlotKey = GrahaKey | "sacred_temple";
+
+export interface DeityAssetMeta {
+  key: AssetSlotKey;
+  labelEn: string;
+  labelTa: string;
+  src: string;
+  thumbSrc?: string;
+  aspectRatio: "3/4" | "16/9";
+  objectPosition: string;
+  accentRing: string;
+  glowHex: string;
+  vahanaEn: string;
+  vahanaTa: string;
+  altEn: string;
+  altTa: string;
+}
+
+export const DEITY_MANIFEST: Record<AssetSlotKey, DeityAssetMeta> = {
+  sun: {
+    key: "sun",
+    labelEn: "Surya",
+    labelTa: "சூரியன்",
+    src: "/assets/grahas/surya.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 45%",
+    accentRing: "border-amber-400/50",
+    glowHex: "#f59e0b",
+    vahanaEn: "Seven-Horse Chariot",
+    vahanaTa: "ஏழு குதிரைகள் பூட்டிய தேர்",
+    altEn: "Surya solar deity medallion with golden chariot",
+    altTa: "சூரிய பகவான் ஏழு குதிரை தேருடன் கூடிய திருவுருவம்",
+  },
+  moon: {
+    key: "moon",
+    labelEn: "Chandhran",
+    labelTa: "சந்திரன்",
+    src: "/assets/grahas/chandhran.webp",
+    thumbSrc: "/assets/grahas/chandhran-400w.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 14%",
+    accentRing: "border-slate-200/50",
+    glowHex: "#e2e8f0",
+    vahanaEn: "White Antelope",
+    vahanaTa: "வெள்ளை மான்",
+    altEn: "Chandhran deity in a gold temple arch with crescent moon and antelope",
+    altTa: "சந்திர பகவான் வெண்மை ஆடையிலும் மான் வாகனத்துடனும் திருக்கோவில் வளைவில்",
+  },
+  mars: {
+    key: "mars",
+    labelEn: "Sevvai",
+    labelTa: "செவ்வாய்",
+    src: "/assets/grahas/sevvai.webp",
+    thumbSrc: "/assets/grahas/sevvai-400w.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 14%",
+    accentRing: "border-rose-400/50",
+    glowHex: "#f43f5e",
+    vahanaEn: "White Ram",
+    vahanaTa: "வெள்ளை ஆடு (மேஷம்)",
+    altEn: "Sevvai deity in a gold temple arch with trident, bow, and ram",
+    altTa: "செவ்வாய் பகவான் திரிசூலம், வில் மற்றும் மேஷ வாகனத்துடன்",
+  },
+  mercury: {
+    key: "mercury",
+    labelEn: "Bhuthan",
+    labelTa: "புதன்",
+    src: "/assets/grahas/bhuthan.webp",
+    thumbSrc: "/assets/grahas/bhuthan-400w.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 14%",
+    accentRing: "border-emerald-400/50",
+    glowHex: "#10b981",
+    vahanaEn: "Golden Lion",
+    vahanaTa: "சிங்க வாகனம்",
+    altEn: "Bhuthan deity in emerald robes inside a gold temple arch with lion",
+    altTa: "புதன் பகவான் பச்சை ஆடையிலும் சிங்க வாகனத்துடனும்",
+  },
+  jupiter: {
+    key: "jupiter",
+    labelEn: "Guru",
+    labelTa: "குரு",
+    src: "/assets/grahas/guru.webp",
+    thumbSrc: "/assets/grahas/guru-400w.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 14%",
+    accentRing: "border-yellow-300/50",
+    glowHex: "#facc15",
+    vahanaEn: "Sacred Elephant",
+    vahanaTa: "ஐராவதம் (யானை)",
+    altEn: "Guru Brihaspati deity in golden robes inside a gold temple arch with elephant",
+    altTa: "குரு பகவான் பொன்னிற ஆடையிலும் யானை வாகனத்துடனும்",
+  },
+  venus: {
+    key: "venus",
+    labelEn: "Sukran",
+    labelTa: "சுக்கிரன்",
+    src: "/assets/grahas/sukran.webp",
+    thumbSrc: "/assets/grahas/sukran-400w.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 14%",
+    accentRing: "border-sky-300/50",
+    glowHex: "#7dd3fc",
+    vahanaEn: "White Stallion",
+    vahanaTa: "வெள்ளைக் குதிரை",
+    altEn: "Sukran deity in white silk inside a gold temple arch with white horse",
+    altTa: "சுக்கிர பகவான் வெண்மை ஆடையிலும் வெள்ளைக் குதிரை வாகனத்துடனும்",
+  },
+  saturn: {
+    key: "saturn",
+    labelEn: "Shani",
+    labelTa: "சனி",
+    src: "/assets/grahas/shani.webp",
+    thumbSrc: "/assets/grahas/shani-400w.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 14%",
+    accentRing: "border-indigo-400/50",
+    glowHex: "#6366f1",
+    vahanaEn: "Sacred Crow",
+    vahanaTa: "காகம்",
+    altEn: "Shani Bhagavan in dark blue robes inside a gold temple arch with crow",
+    altTa: "சனி பகவான் நீல ஆடையிலும் காக வாகனத்துடனும்",
+  },
+  rahu: {
+    key: "rahu",
+    labelEn: "Raghu",
+    labelTa: "ராகு",
+    src: "/assets/grahas/raghu.webp",
+    thumbSrc: "/assets/grahas/raghu-400w.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 14%",
+    accentRing: "border-violet-400/50",
+    glowHex: "#8b5cf6",
+    vahanaEn: "Black Lion & Serpent",
+    vahanaTa: "நீல சிங்கம் & நாகம்",
+    altEn: "Raghu deity in indigo robes beneath five-hooded serpent arch with lion",
+    altTa: "ராகு பகவான் ஐந்து தலை நாக குடையுடனும் சிங்க வாகனத்துடனும்",
+  },
+  ketu: {
+    key: "ketu",
+    labelEn: "Kethu",
+    labelTa: "கேது",
+    src: "/assets/grahas/ketu.webp",
+    thumbSrc: "/assets/grahas/ketu-400w.webp",
+    aspectRatio: "3/4",
+    objectPosition: "50% 14%",
+    accentRing: "border-amber-500/50",
+    glowHex: "#f97316",
+    vahanaEn: "Golden Eagle",
+    vahanaTa: "கருடன் (பருந்து)",
+    altEn: "Kethu deity in saffron robes beneath serpent hood arch with eagle",
+    altTa: "கேது பகவான் காவி ஆடையிலும் கருட வாகனத்துடனும்",
+  },
+  sacred_temple: {
+    key: "sacred_temple",
+    labelEn: "Sacred Dravidian Temple",
+    labelTa: "திருக்கோவில் தரிசனம்",
+    src: "/assets/temple/sacred-temple.webp",
+    aspectRatio: "16/9",
+    objectPosition: "50% 50%",
+    accentRing: "border-amber-400/40",
+    glowHex: "#f59e0b",
+    vahanaEn: "Sanctum Gopuram & Oil Lamps",
+    vahanaTa: "கோபுரம் & திருவிளக்கு",
+    altEn: "South Indian granite temple gopuram with stone elephants and golden oil lamps at sunrise",
+    altTa: "யானைச் சிற்பங்கள் மற்றும் பொன்னிற தீபங்களுடன் கூடிய தென்னிந்திய திருக்கோவில் கோபுரம்",
+  },
+};
+
+export const RASHI_ASSETS: Record<RashiKey, string> = {
+  Mesha: "/assets/rashis/mesha.webp",
+  Vrishabha: "/assets/rashis/vrishabha.webp",
+  Mithuna: "/assets/rashis/mithuna.webp",
+  Karka: "/assets/rashis/karka.webp",
+  Simha: "/assets/rashis/simha.webp",
+  Kanya: "/assets/rashis/kanya.webp",
+  Tula: "/assets/rashis/tula.webp",
+  Vrishchika: "/assets/rashis/vrishchika.webp",
+  Dhanus: "/assets/rashis/dhanus.webp",
+  Makara: "/assets/rashis/makara.webp",
+  Kumbha: "/assets/rashis/kumbha.webp",
+  Meena: "/assets/rashis/meena.webp",
+};

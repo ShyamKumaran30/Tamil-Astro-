@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+.env
+.env.local
+.astro-cache.json
+images of planets&Rasi
+Website samples templates
