@@ -91,7 +91,11 @@ export function buildRealtimeAstroContext(params: {
         readingDateLocal,
         localTimeHHMM,
       },
-      meta: params.chart.meta,
+      meta: {
+        ayanamsa: params.chart.meta.ayanamsa,
+        nodeType: params.chart.meta.nodeType,
+        timePrecision: params.chart.meta.timePrecision,
+      },
       core: params.chart.core,
       activeMahadasha: params.chart.dashas.find((d) => d.isActive) ?? params.chart.dashas[0] ?? null,
       sadeSatiStatus: params.chart.transits?.sadeSatiStatus ?? "unknown",

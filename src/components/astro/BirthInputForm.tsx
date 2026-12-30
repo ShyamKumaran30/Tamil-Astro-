@@ -556,6 +556,18 @@ export function BirthInputForm({
     }
   }
 
+  function handleDeleteAllProfiles() {
+    persistProfiles([]);
+    try {
+      for (const k of LEGACY_KEYS) {
+        window.localStorage.removeItem(k);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    onActiveProfileRemoved();
+  }
+
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) ?? null;
 
@@ -677,24 +689,22 @@ export function BirthInputForm({
   }
 
   const inputClass = (field: FormField) =>
-    `rounded-lg border px-3 py-2 text-xs text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none ${
+    `rounded-lg border px-3 py-2 text-xs text-[#2a1215] bg-[#fffdf8] placeholder:text-[#9c8674] focus:outline-none ${
       fieldErrors[field]
-        ? "border-yellow-600 bg-yellow-50 ring-2 ring-yellow-300"
-        : "border-blue-200 focus:border-blue-600 focus:ring-2 focus:ring-yellow-200"
+        ? "border-[#b91c1c] bg-[#fef2f2] ring-2 ring-[#fecaca]"
+        : "border-[#dfd0b8] focus:border-[#c98a1f] focus:ring-2 focus:ring-[#e4a93c]/30"
     }`;
 
   return (
-    <section className="temple-card rounded-2xl p-5 text-slate-900">
+    <section className="temple-card rounded-3xl p-5 text-[#2a1215] sm:p-6">
       <div className="mb-4">
-        <h2 className="text-base font-extrabold tracking-wide text-blue-950">
-          {locale === "ta"
-            ? "பிறப்பு விவரங்கள் & சேமிக்கப்பட்ட ஜாதக அட்டவணை"
-            : "Birth Details Entry & Saved Profiles Table"}
+        <h2 className="text-lg font-extrabold tracking-wide text-[#5e131e]">
+          {locale === "ta" ? "பிறப்பு விவரங்கள்" : "Birth Details"}
         </h2>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-[#6f5748]">
           {locale === "ta"
-            ? "பெயர், பாலினம், பிறந்த தேதி, நேரம் (AM / PM), ஊர் (தானாக நாடு & மண்டலம் நிரப்பப்படும்) அனைத்தையும் உள்ளிடவும். நேரம் உறுதியாகத் தெரியாவிட்டால் ±15 / ±30 நிமிட திருத்தத்தைப் பயன்படுத்தலாம்."
-            : "Enter Name, Gender, Date of Birth, Time (AM / PM), and Place (auto-fills Country & Timezone). Use ±15m / ±30m adjustment if exact time is uncertain."}
+            ? "பெயர், பாலினம், பிறந்த தேதி, நேரம் (AM / PM), ஊர் (தானாக நாடு & மண்டலம் நிரப்பப்படும்) அனைத்தையும் உள்ளிடவும்."
+            : "Enter Name, Gender, Date of Birth, Time (AM / PM), and Place (auto-fills Country & Timezone)."}
         </p>
       </div>
 
@@ -702,11 +712,11 @@ export function BirthInputForm({
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="rounded-xl border border-blue-200 bg-blue-50/60 p-4"
+        className="rounded-2xl border border-[#eadcc6] bg-[#fdf9f2] p-4"
       >
         <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold text-blue-900">
+            <span className="font-semibold text-[#4a262a]">
               {locale === "ta" ? "பெயர் *" : "Name *"}
             </span>
             <input
@@ -727,7 +737,7 @@ export function BirthInputForm({
           </label>
 
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold text-blue-900">
+            <span className="font-semibold text-[#4a262a]">
               {locale === "ta" ? "பாலினம் *" : "Gender *"}
             </span>
             <select
@@ -753,7 +763,7 @@ export function BirthInputForm({
           </label>
 
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold text-blue-900">
+            <span className="font-semibold text-[#4a262a]">
               {locale === "ta" ? "பிறந்த தேதி *" : "Date of Birth *"}
             </span>
             <input
@@ -773,7 +783,7 @@ export function BirthInputForm({
           </label>
 
           <div className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold text-blue-900">
+            <span className="font-semibold text-[#4a262a]">
               {locale === "ta"
                 ? "பிறந்த நேரம் (AM / PM) *"
                 : "Birth Time (AM / PM) *"}
@@ -836,7 +846,7 @@ export function BirthInputForm({
 
           <div className="relative">
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-semibold text-blue-900">
+              <span className="font-semibold text-[#4a262a]">
                 {locale === "ta"
                   ? "பிறந்த ஊர் (தானாக) *"
                   : "Place / City (Autofill) *"}
@@ -902,7 +912,7 @@ export function BirthInputForm({
           </div>
 
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold text-blue-900">
+            <span className="font-semibold text-[#4a262a]">
               {locale === "ta" ? "நாடு *" : "Country *"}
             </span>
             <input
@@ -925,7 +935,7 @@ export function BirthInputForm({
           </label>
 
           <label className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold text-blue-900">
+            <span className="font-semibold text-[#4a262a]">
               {locale === "ta" ? "நேரத் துல்லியம்" : "Time Precision"}
             </span>
             <select
@@ -972,8 +982,27 @@ export function BirthInputForm({
         )}
       </form>
 
-      {/* Saved Profiles Table */}
-      <div className="mt-4 overflow-hidden rounded-xl border border-blue-200 bg-white">
+      {/* Saved Profiles Table + Privacy Notice + Delete All */}
+      <div className="mt-4 overflow-hidden rounded-xl border border-[#eadcc6] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0e6d5] bg-[#fffaf0] px-4 py-2 text-[11px] text-[#6f5748]">
+          <span>
+            {locale === "ta"
+              ? "🔒 சேமிக்கப்பட்ட ஜாதகங்கள் உங்கள் உலாவியில் (localStorage) மட்டுமே சேமிக்கப்படுகின்றன."
+              : "🔒 Saved birth profiles are stored locally in your browser (localStorage) only."}
+          </span>
+          {profiles.length > 0 && (
+            <button
+              type="button"
+              onClick={handleDeleteAllProfiles}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#d6a9ad] bg-white px-2.5 py-1 text-[11px] font-bold text-[#7f1d1d] transition hover:bg-[#fef2f2]"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>
+                {locale === "ta" ? "அனைத்தையும் நீக்கு" : "Delete All"}
+              </span>
+            </button>
+          )}
+        </div>
         {profiles.length === 0 ? (
           <div className="px-4 py-6 text-center text-xs text-slate-500">
             {locale === "ta"
@@ -984,7 +1013,7 @@ export function BirthInputForm({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-blue-900 text-[11px] uppercase tracking-wider text-yellow-300">
+                <tr className="bg-[#5e131e] text-[11px] uppercase tracking-wider text-[#fde6a6]">
                   <th className="px-4 py-2.5">
                     {locale === "ta" ? "பெயர்" : "Name"}
                   </th>

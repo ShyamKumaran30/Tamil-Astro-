@@ -8,3 +8,4 @@ const jiti = createJiti(import.meta.url, {
 });
 
 await jiti.import("../tests/calculations.test.ts");
+await jiti.import("../tests/porutham.test.ts");
