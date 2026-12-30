@@ -139,7 +139,7 @@ function PersonFieldsCard({
 
   return (
     <div className="temple-card rounded-2xl p-5">
-      <h3 className="text-base font-extrabold text-[#5e131e]">
+      <h3 className="text-base font-extrabold text-[#3f1452]">
         {locale === "ta" ? `${titleTa} · ${titleEn}` : `${titleEn} · ${titleTa}`}
       </h3>
 
@@ -490,7 +490,7 @@ export function MarriagePoruthamPanel({
         {/* Left: Form & Quick Links */}
         <div className="space-y-5 lg:col-span-8">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#460b14] sm:text-3xl">
+            <h2 className="text-2xl font-extrabold text-[#2b1038] sm:text-3xl">
               {locale === "ta" ? "திருமணப் பொருத்தம்" : "Marriage Porutham"}
             </h2>
             <p className="mt-1 text-sm text-[#7b5720]">
@@ -527,7 +527,7 @@ export function MarriagePoruthamPanel({
                 type="checkbox"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#5e131e]"
+                className="mt-0.5 h-4 w-4 accent-[#3f1452]"
               />
               <span>
                 {locale === "ta"
@@ -573,7 +573,7 @@ export function MarriagePoruthamPanel({
                   <p className="font-bold uppercase tracking-wider text-[#8c5f15]">
                     {item.label}
                   </p>
-                  <p className="mt-1 text-base font-extrabold text-[#460b14]">
+                  <p className="mt-1 text-base font-extrabold text-[#2b1038]">
                     {formatRashi(item.data.rashi, locale)} ·{" "}
                     {formatNakshatra(item.data.nakshatra, locale)} (P{item.data.pada})
                   </p>
@@ -601,7 +601,7 @@ export function MarriagePoruthamPanel({
               className="temple-card rounded-2xl p-4 text-left"
             >
               <Compass className="h-5 w-5 text-[#c98a1f]" />
-              <p className="mt-2 text-sm font-extrabold text-[#460b14]">
+              <p className="mt-2 text-sm font-extrabold text-[#2b1038]">
                 {locale === "ta" ? "ஜாதகம்" : "Jathagam"}
               </p>
               <p className="mt-0.5 text-xs text-[#6f5748]">
@@ -614,7 +614,7 @@ export function MarriagePoruthamPanel({
               className="temple-card rounded-2xl p-4 text-left"
             >
               <Landmark className="h-5 w-5 text-[#c98a1f]" />
-              <p className="mt-2 text-sm font-extrabold text-[#460b14]">
+              <p className="mt-2 text-sm font-extrabold text-[#2b1038]">
                 {locale === "ta" ? "கோவில் தரிசனம்" : "Temples"}
               </p>
               <p className="mt-0.5 text-xs text-[#6f5748]">
@@ -628,7 +628,7 @@ export function MarriagePoruthamPanel({
               className="temple-card rounded-2xl p-4 text-left disabled:opacity-60"
             >
               <Sparkles className="h-5 w-5 text-[#c98a1f]" />
-              <p className="mt-2 text-sm font-extrabold text-[#460b14]">
+              <p className="mt-2 text-sm font-extrabold text-[#2b1038]">
                 {locale === "ta" ? "AI விளக்கம்" : "AI Explanation"}
               </p>
               <p className="mt-0.5 text-xs text-[#6f5748]">
@@ -640,8 +640,8 @@ export function MarriagePoruthamPanel({
 
         {/* Right: Maroon-Framed Match Result Card */}
         <div className="lg:col-span-4">
-          <div className="overflow-hidden rounded-[26px] border-[3px] border-[#460b14] bg-[#fffcf7] shadow-2xl">
-            <div className="bg-[#5e131e] px-5 py-4 text-white">
+          <div className="overflow-hidden rounded-[26px] border-[2px] border-[#3f1452] bg-[#fffcf7] shadow-2xl">
+            <div className="bg-gradient-to-r from-[#240a34] via-[#3f1452] to-[#531c68] px-5 py-4 text-white">
               <p className="text-lg font-extrabold">
                 {locale === "ta" ? "பொருத்த முடிவு" : "Match Result"}
               </p>
@@ -670,7 +670,7 @@ export function MarriagePoruthamPanel({
               ) : (
                 <div className="space-y-4">
                   <div className="text-center">
-                    <p className="text-5xl font-extrabold text-[#5e131e]">
+                    <p className="text-5xl font-extrabold text-[#3f1452]">
                       <AnimatedScoreCounter
                         value={porutham.score}
                         max={porutham.maximumScore}
@@ -813,7 +813,7 @@ export function MarriagePoruthamPanel({
                     )}
                     {aiText && (
                       <div className="rounded-xl border border-[#d6b26a] bg-[#fff8e8] p-3.5 text-xs leading-relaxed text-[#2a1215]">
-                        <p className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-[#5e131e] px-2.5 py-0.5 text-[10px] font-bold text-[#fde6a6]">
+                        <p className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-[#3f1452] px-2.5 py-0.5 text-[10px] font-bold text-[#ffe49c]">
                           <Sparkles className="h-3 w-3" />
                           <span>
                             {locale === "ta"

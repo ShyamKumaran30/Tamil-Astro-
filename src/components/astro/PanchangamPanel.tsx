@@ -1,7 +1,20 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CalendarDays, Clock, Info, MapPin, Moon, Sparkles, Sun, Sunrise, Sunset } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  CalendarDays,
+  Clock,
+  Info,
+  MapPin,
+  Moon,
+  Sparkles,
+  Star,
+  Sun,
+  Sunrise,
+  Sunset,
+} from "lucide-react";
 import type { AstroLocale } from "@/lib/astro/locale";
 import type { ChartPayload } from "@/lib/astro/types";
 import { RevealSection } from "@/components/ui/MotionPrimitives";
@@ -85,7 +98,7 @@ export function TodayPanchangamStrip({
 
   if (loading) {
     return (
-      <div className="panchangam-strip animate-pulse rounded-2xl px-4 py-3.5 text-xs font-medium text-[#5e131e]">
+      <div className="panchangam-strip animate-pulse rounded-[28px] px-6 py-4 text-xs font-semibold text-[#3f1452]">
         {locale === "ta"
           ? "இன்றைய பஞ்சாங்கம் கணிக்கப்படுகிறது…"
           : "Calculating today's Panchangam…"}
@@ -95,7 +108,7 @@ export function TodayPanchangamStrip({
 
   if (error || !data) {
     return (
-      <div className="rounded-2xl border border-[#d6b26a] bg-[#fff8e8] px-4 py-3 text-xs text-[#5e131e]">
+      <div className="panchangam-strip rounded-[28px] px-6 py-3.5 text-xs font-semibold text-[#7f1d1d]">
         {locale === "ta"
           ? "இன்றைய பஞ்சாங்கத் தகவலை ஏற்ற முடியவில்லை."
           : error ?? "Panchangam unavailable."}
@@ -114,68 +127,113 @@ export function TodayPanchangamStrip({
   const nakEnd = format12h(data.angam?.nakshatra.endLocal);
 
   return (
-    <div className="panchangam-strip rounded-2xl px-4 py-3.5 sm:px-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:items-center">
-        <div>
-          <p className="text-[11px] font-medium text-[#7b5720]">
-            {locale === "ta" ? "இன்று" : "Today"} · {data.dateLocal} · {cityShort}
-          </p>
-          <p className="mt-0.5 text-base font-extrabold text-[#460b14]">
-            {tamilDateText}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-[11px] font-medium text-[#7b5720]">
-            {locale === "ta" ? "திதி" : "Tithi"}
-          </p>
-          <p className="mt-0.5 text-sm font-bold text-[#2a1215]">
-            {locale === "ta" ? data.tithiTa : data.tithi}
-          </p>
-          {tithiEnd !== "—" && (
-            <p className="text-[11px] text-[#7b5720]">
-              {locale === "ta" ? `${tithiEnd} வரை` : `Until ${tithiEnd}`}
+    <div className="panchangam-strip rounded-[26px] px-4 py-3.5 sm:rounded-full sm:px-6 sm:py-3">
+      <div className="grid grid-cols-2 items-center gap-3.5 sm:grid-cols-2 lg:flex lg:justify-between lg:gap-4">
+        {/* Today / Tamil Date */}
+        <div className="flex items-start gap-2.5 lg:pr-4">
+          <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-[#3f1452]" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#3f1452]">
+              {locale === "ta" ? "இன்று" : "Today"}
             </p>
-          )}
-        </div>
-
-        <div>
-          <p className="text-[11px] font-medium text-[#7b5720]">
-            {locale === "ta" ? "நட்சத்திரம்" : "Nakshatra"}
-          </p>
-          <p className="mt-0.5 text-sm font-bold text-[#2a1215]">
-            {locale === "ta"
-              ? data.nakshatraTa ?? "—"
-              : data.nakshatra ?? "—"}
-          </p>
-          {nakEnd !== "—" && (
-            <p className="text-[11px] text-[#7b5720]">
-              {locale === "ta" ? `${nakEnd} வரை` : `Until ${nakEnd}`}
+            <p className="truncate text-[11px] text-[#5e4268]">
+              {data.dateLocal} · {cityShort}
             </p>
-          )}
+            <p className="text-base font-extrabold leading-tight text-[#2b1038]">
+              {tamilDateText}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-start justify-between gap-2 sm:items-center">
-          <div>
-            <p className="text-[11px] font-medium text-[#7b5720]">
+        <span
+          aria-hidden="true"
+          className="hidden h-11 w-px bg-[#e7c272]/80 lg:block"
+        />
+
+        {/* Tithi */}
+        <div className="flex items-start gap-2.5 lg:pr-4">
+          <Sunrise className="mt-0.5 h-5 w-5 shrink-0 text-[#e09822]" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#3f1452]">
+              {locale === "ta" ? "திதி" : "Tithi"}
+            </p>
+            <p className="truncate text-sm font-extrabold text-[#2b1038]">
+              {locale === "ta" ? data.tithiTa : data.tithi}
+            </p>
+            {tithiEnd !== "—" && (
+              <p className="text-[11px] text-[#6d4e78]">
+                {locale === "ta" ? `${tithiEnd} வரை` : `Until ${tithiEnd}`}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-11 w-px bg-[#e7c272]/80 lg:block"
+        />
+
+        {/* Nakshatra */}
+        <div className="flex items-start gap-2.5 lg:pr-4">
+          <Star className="mt-0.5 h-5 w-5 shrink-0 text-[#e09822]" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#3f1452]">
+              {locale === "ta" ? "நட்சத்திரம்" : "Nakshatra"}
+            </p>
+            <p className="truncate text-sm font-extrabold text-[#2b1038]">
+              {locale === "ta" ? data.nakshatraTa ?? "—" : data.nakshatra ?? "—"}
+            </p>
+            {nakEnd !== "—" && (
+              <p className="text-[11px] text-[#6d4e78]">
+                {locale === "ta" ? `${nakEnd} வரை` : `Until ${nakEnd}`}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-11 w-px bg-[#e7c272]/80 lg:block"
+        />
+
+        {/* Rahu Kalam */}
+        <div className="flex items-start gap-2.5 lg:pr-3">
+          <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#3f1452]" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#3f1452]">
               {locale === "ta" ? "ராகு காலம்" : "Rahu Kalam"}
             </p>
-            <p className="mt-0.5 text-sm font-bold text-[#460b14]">
+            <p className="whitespace-nowrap text-sm font-extrabold text-[#2b1038]">
               {data.rahuKalam
-                ? `${format12h(data.rahuKalam.startLocal).replace(" PM", "").replace(" AM", "")} – ${format12h(data.rahuKalam.endLocal)}`
+                ? `${format12h(data.rahuKalam.startLocal)
+                    .replace(" PM", "")
+                    .replace(" AM", "")} – ${format12h(data.rahuKalam.endLocal)}`
                 : "—"}
             </p>
           </div>
-          {onOpenFull && (
+        </div>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-11 w-px bg-[#e7c272]/80 lg:block"
+        />
+
+        {/* Full Panchangam Pill Button */}
+        {onOpenFull && (
+          <div className="col-span-2 lg:col-span-1">
             <button
               type="button"
               onClick={onOpenFull}
-              className="hidden rounded-lg border border-[#c98a1f] bg-white px-2.5 py-1 text-[11px] font-bold text-[#5e131e] transition hover:bg-[#5e131e] hover:text-white lg:inline-flex"
+              className="btn-plum inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-2.5 text-xs font-extrabold sm:text-sm"
             >
-              {locale === "ta" ? "முழு விபரம்" : "Full View"}
+              <CalendarDays className="h-4 w-4 text-[#f4be44]" />
+              <span>
+                {locale === "ta" ? "முழு பஞ்சாங்கம்" : "Full Panchangam"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#f4be44]" />
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -198,7 +256,7 @@ export function PanchangamPanel({
 
   if (loading) {
     return (
-      <div className="temple-card rounded-2xl p-8 text-center text-sm font-semibold text-[#5e131e]">
+      <div className="temple-card rounded-3xl p-8 text-center text-sm font-semibold text-[#3f1452]">
         {locale === "ta"
           ? "திருக்கணித பஞ்சாங்கம் கணிக்கப்படுகிறது…"
           : "Computing Thirukanitha Panchangam from real planet positions…"}
@@ -208,7 +266,7 @@ export function PanchangamPanel({
 
   if (error || !data) {
     return (
-      <div className="rounded-2xl border-2 border-[#a82436] bg-[#fff1f2] p-6 text-sm font-semibold text-[#5e131e]">
+      <div className="rounded-2xl border-2 border-[#a82436] bg-[#fff1f2] p-6 text-sm font-semibold text-[#7f1d1d]">
         {error ?? "Unable to compute Panchangam."}
       </div>
     );
@@ -246,24 +304,24 @@ export function PanchangamPanel({
   return (
     <div className="space-y-6">
       <RevealSection>
-        <section className="temple-hero-header rounded-3xl p-6 text-white sm:p-7">
+        <section className="cosmic-hero-card rounded-[28px] p-6 text-white sm:p-7">
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-[#e0a332]/20 px-3 py-1 text-xs font-bold text-[#fde6a6] ring-1 ring-[#e0a332]/50">
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-[#f4be44]/20 px-3 py-1 text-xs font-bold text-[#ffe6a0] ring-1 ring-[#f4be44]/50">
                 <CalendarDays className="h-3.5 w-3.5" />
                 <span>
                   {locale === "ta" ? data.varaTa : data.varaEn} · {data.dateLocal}
                 </span>
               </p>
-              <h2 className="mt-2.5 text-2xl font-extrabold sm:text-3xl">
+              <h2 className="mt-2.5 text-2xl font-extrabold text-[#ffe49c] sm:text-3xl">
                 {data.tamilDate
                   ? locale === "ta"
                     ? `${data.tamilDate.monthTa} ${data.tamilDate.day}`
                     : `${data.tamilDate.monthEn} ${data.tamilDate.day}`
                   : data.dateLocal}
               </h2>
-              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#f5e3be]">
-                <MapPin className="h-3.5 w-3.5 text-[#f4cf77]" />
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-[#e8d9f3]">
+                <MapPin className="h-3.5 w-3.5 text-[#f4be44]" />
                 <span>
                   {place} ({tz})
                 </span>
@@ -271,18 +329,18 @@ export function PanchangamPanel({
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="rounded-2xl border border-[#e0a332]/50 bg-white/10 px-4 py-3 backdrop-blur">
-                <Sunrise className="mx-auto h-4 w-4 text-[#fde6a6]" />
-                <p className="mt-1 text-[11px] text-[#f5e3be]">
+              <div className="rounded-2xl border border-[#f4be44]/45 bg-white/10 px-4 py-3 backdrop-blur">
+                <Sunrise className="mx-auto h-4 w-4 text-[#ffe6a0]" />
+                <p className="mt-1 text-[11px] text-[#e8d9f3]">
                   {locale === "ta" ? "சூரிய உதயம்" : "Sunrise"}
                 </p>
                 <p className="text-base font-extrabold text-white">
                   {format12h(data.sunriseLocal)}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#e0a332]/50 bg-white/10 px-4 py-3 backdrop-blur">
-                <Sunset className="mx-auto h-4 w-4 text-[#fde6a6]" />
-                <p className="mt-1 text-[11px] text-[#f5e3be]">
+              <div className="rounded-2xl border border-[#f4be44]/45 bg-white/10 px-4 py-3 backdrop-blur">
+                <Sunset className="mx-auto h-4 w-4 text-[#ffe6a0]" />
+                <p className="mt-1 text-[11px] text-[#e8d9f3]">
                   {locale === "ta" ? "சூரிய அஸ்தமனம்" : "Sunset"}
                 </p>
                 <p className="text-base font-extrabold text-white">
@@ -294,7 +352,6 @@ export function PanchangamPanel({
         </section>
       </RevealSection>
 
-      {/* Four Sunrise-Anchored Angams with End Times & Next */}
       <RevealSection delay={0.05}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {angamCards.map((c) => {
@@ -302,32 +359,32 @@ export function PanchangamPanel({
             return (
               <div
                 key={c.titleEn}
-                className="temple-card rounded-2xl border-t-4 border-t-[#c98a1f] p-5"
+                className="temple-card rounded-2xl border-t-4 border-t-[#e7a224] p-5"
               >
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#8c5f15]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#6a2880]">
                     {locale === "ta" ? c.titleTa : c.titleEn}
                   </p>
-                  <Icon className="h-4 w-4 text-[#c98a1f]" />
+                  <Icon className="h-4 w-4 text-[#d6931e]" />
                 </div>
-                <p className="mt-2 text-lg font-extrabold text-[#460b14]">
+                <p className="mt-2 text-lg font-extrabold text-[#2b1038]">
                   {locale === "ta"
                     ? c.detail.atSunrise.nameTa
                     : c.detail.atSunrise.name}
                 </p>
-                <p className="mt-1 text-xs font-semibold text-[#6b4d2e]">
+                <p className="mt-1 text-xs font-semibold text-[#5a3b68]">
                   {c.detail.endLocal
                     ? locale === "ta"
                       ? `${format12h(c.detail.endLocal)} வரை`
                       : `Until ${format12h(c.detail.endLocal)}`
                     : locale === "ta"
-                      ? "அடுத்த உதயம் வரை (முழு நாள்)"
+                      ? "அடுத்த உதயம் வரை"
                       : "Continues past next sunrise"}
                 </p>
                 {c.detail.next && (
-                  <p className="mt-2 rounded-lg bg-[#fdf6eb] px-2.5 py-1.5 text-[11px] text-[#4a262a]">
+                  <p className="mt-2 rounded-lg bg-[#f6effa] px-2.5 py-1.5 text-[11px] text-[#3f1452]">
                     {locale === "ta" ? "அடுத்தது: " : "Next: "}
-                    <strong className="text-[#460b14]">
+                    <strong>
                       {locale === "ta"
                         ? c.detail.next.nameTa
                         : c.detail.next.name}
@@ -347,10 +404,9 @@ export function PanchangamPanel({
         </div>
       </RevealSection>
 
-      {/* Muhurta / Rahu / Yamagandam / Gulikai */}
       <RevealSection delay={0.08}>
         <section className="temple-card rounded-2xl p-5 sm:p-6">
-          <h3 className="text-base font-extrabold text-[#460b14]">
+          <h3 className="text-base font-extrabold text-[#2b1038]">
             {locale === "ta"
               ? "ராகு காலம், எமகண்டம், குளிகை & முகூர்த்த நேரங்கள்"
               : "Rahu Kalam, Yamagandam, Gulikai & Daily Muhurtas"}
@@ -364,20 +420,20 @@ export function PanchangamPanel({
                   className={`rounded-xl border p-3.5 text-xs ${
                     good
                       ? "border-[#bfe0c8] bg-[#f3fbf5]"
-                      : "border-[#f0c2c8] bg-[#fff5f6]"
+                      : "border-[#e6c2d4] bg-[#fdf4f8]"
                   }`}
                 >
                   <p
                     className={`font-bold ${
-                      good ? "text-[#175e2f]" : "text-[#7a1624]"
+                      good ? "text-[#175e2f]" : "text-[#6b1d45]"
                     }`}
                   >
                     {locale === "ta" ? w.labelTa : w.label}
                   </p>
-                  <p className="mt-1 text-sm font-extrabold text-[#2a1215]">
+                  <p className="mt-1 text-sm font-extrabold text-[#2b1038]">
                     {format12h(w.startLocal)} – {format12h(w.endLocal)}
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#5c4347]">
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#5c4268]">
                     {locale === "ta" ? w.descriptionTa : w.descriptionEn}
                   </p>
                 </div>
@@ -387,14 +443,15 @@ export function PanchangamPanel({
         </section>
       </RevealSection>
 
-      {/* Settings Transparency Card */}
       {data.settings && (
         <RevealSection delay={0.1}>
-          <section className="rounded-2xl border border-[#e5d2b3] bg-[#fffaf0] p-4 text-xs text-[#5d3f32]">
-            <p className="flex items-center gap-1.5 font-bold text-[#460b14]">
-              <Info className="h-4 w-4 text-[#c98a1f]" />
+          <section className="temple-card rounded-2xl p-4 text-xs text-[#4a2b57]">
+            <p className="flex items-center gap-1.5 font-bold text-[#2b1038]">
+              <Info className="h-4 w-4 text-[#d6931e]" />
               <span>
-                {locale === "ta" ? "பஞ்சாங்கக் கணிப்பு அமைப்புகள்" : "Calculation Settings"}
+                {locale === "ta"
+                  ? "பஞ்சாங்கக் கணிப்பு அமைப்புகள்"
+                  : "Calculation Settings"}
               </span>
             </p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

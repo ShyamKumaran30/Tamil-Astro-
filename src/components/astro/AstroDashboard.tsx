@@ -3,10 +3,13 @@
 import React, { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import {
+  BookOpen,
   Box,
   CalendarDays,
+  ChevronDown,
   Clock,
   Compass,
+  Globe,
   HeartHandshake,
   Home,
   Landmark,
@@ -23,7 +26,6 @@ import {
   type RashiKey,
 } from "@/lib/astro/i18n";
 import type { AstroLocale } from "@/lib/astro/locale";
-import { format12HourTime } from "@/lib/astro/timeFormat";
 import type { ChartPayload, GrahaKey, PlanetPosition } from "@/lib/astro/types";
 import { AstroAssistantDrawer } from "@/components/astro/AstroAssistantDrawer";
 import {
@@ -39,12 +41,15 @@ import { Kundali3DOrrery } from "@/components/astro/Kundali3DOrrery";
 import { MarriagePoruthamPanel } from "@/components/astro/MarriagePoruthamPanel";
 import { MarriageSection } from "@/components/astro/MarriageSection";
 import { OverviewSection } from "@/components/astro/OverviewSection";
-import { PanchangamPanel } from "@/components/astro/PanchangamPanel";
+import {
+  PanchangamPanel,
+  TodayPanchangamStrip,
+} from "@/components/astro/PanchangamPanel";
 import { PlanetaryPositionsPanel } from "@/components/astro/PlanetaryPositionsPanel";
 import { ReadingPanel } from "@/components/astro/ReadingPanel";
 import { RemediesYogasPanel } from "@/components/astro/RemediesYogasPanel";
 import {
-  ParallaxTempleHero,
+  CosmicSkyBackdrop,
   ScrollProgressBar,
 } from "@/components/ui/MotionPrimitives";
 
@@ -59,6 +64,36 @@ type JathagamSubTab =
   | "muhurta"
   | "remedies";
 
+function BrandStarLogo() {
+  return (
+    <svg
+      width="46"
+      height="46"
+      viewBox="0 0 60 60"
+      className="animate-float-slow shrink-0 drop-shadow-[0_0_12px_rgba(244,190,68,0.85)]"
+      aria-hidden="true"
+    >
+      <path
+        d="M12 44 C10 24, 24 10, 44 12"
+        fill="none"
+        stroke="#ffe191"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+      <path
+        d="M32 7 L36.5 22.5 L52 24 L38.5 32.5 L42.5 48 L30 37 L16 45 L21.5 30 L10 19 L25.5 20.5 Z"
+        fill="#fbd160"
+        stroke="#d6931e"
+        strokeWidth="1.2"
+      />
+      <circle cx="31" cy="28" r="4" fill="#ffffff" />
+      <circle cx="15" cy="14" r="1.8" fill="#ffe7a0" />
+      <circle cx="48" cy="44" r="1.5" fill="#ffe7a0" />
+    </svg>
+  );
+}
+
 export function AstroDashboard() {
   const [locale, setLocale] = useState<AstroLocale>("ta");
   const [primaryTab, setPrimaryTab] = useState<PrimaryTab>("home");
@@ -72,6 +107,7 @@ export function AstroDashboard() {
   const [readingDateLocal, setReadingDateLocal] = useState<string | null>(null);
   const [reading, setReading] = useState<DeliveredReading | null>(null);
 
+  const [selectedRashi, setSelectedRashi] = useState<RashiKey>("Vrishabha");
   const [selectedPlanet, setSelectedPlanet] = useState<PlanetPosition | null>(
     null
   );
@@ -138,6 +174,7 @@ export function AstroDashboard() {
     setChartLocation(payload.location);
     setReadingDateLocal(payload.readingDateLocal);
     setActiveProfileId(payload.profileId);
+    setSelectedRashi(payload.chart.core.rashi.name);
     setSelectedPlanet(null);
     void fetchDailyReading(
       payload.chartHash,
@@ -170,26 +207,14 @@ export function AstroDashboard() {
   }
 
   function scrollToBirthForm() {
-    setPrimaryTab("home");
-    setTimeout(() => {
-      birthFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
-  }
-
-  function handleSelectHomeGraha(graha: GrahaKey) {
-    if (chart) {
-      const found = chart.planets.find((p) => p.graha === graha);
-      if (found) {
-        openGrahaDrawer(found);
-        return;
-      }
+    if (primaryTab !== "home") {
+      setPrimaryTab("home");
+      setTimeout(() => {
+        birthFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+      return;
     }
-    setPrimaryTab("kovils");
-  }
-
-  function handleSelectHomeRashi(_rashi: RashiKey) {
-    void _rashi;
-    setPrimaryTab("kovils");
+    birthFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   const navItems: Array<{
@@ -199,10 +224,10 @@ export function AstroDashboard() {
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { id: "home", labelEn: "Home", labelTa: "முகப்பு", icon: Home },
-    { id: "jathagam", labelEn: "Jathagam", labelTa: "ஜாதகம்", icon: Compass },
-    { id: "porutham", labelEn: "Marriage Porutham", labelTa: "திருமணப் பொருத்தம்", icon: HeartHandshake },
+    { id: "jathagam", labelEn: "Rasi / Chart", labelTa: "ராசி பலன்கள்", icon: Sparkles },
     { id: "panchangam", labelEn: "Panchangam", labelTa: "பஞ்சாங்கம்", icon: CalendarDays },
-    { id: "kovils", labelEn: "Temples", labelTa: "கோவில்கள்", icon: Landmark },
+    { id: "porutham", labelEn: "Porutham", labelTa: "பொருத்தம்", icon: HeartHandshake },
+    { id: "kovils", labelEn: "Temples", labelTa: "கோவில்கள்", icon: BookOpen },
   ];
 
   const jathagamSubTabs: Array<{
@@ -220,203 +245,236 @@ export function AstroDashboard() {
     { id: "remedies", labelEn: "Remedies", labelTa: "பரிகாரம்", icon: Box },
   ];
 
-  const genderDisplay =
-    chart?.meta.gender === "female"
-      ? locale === "ta"
-        ? "பெண்"
-        : "Female"
-      : chart?.meta.gender === "other"
-        ? locale === "ta"
-          ? "மற்றவை"
-          : "Other"
-        : locale === "ta"
-          ? "ஆண்"
-          : "Male";
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen overflow-x-hidden">
+        <CosmicSkyBackdrop />
         <ScrollProgressBar />
 
-        {/* Full-Bleed Sacred Temple Banner matching uploaded reference */}
-        <ParallaxTempleHero className="px-4 pb-16 pt-6 sm:px-8 sm:pb-20 sm:pt-8">
-          <div className="relative z-10 mx-auto max-w-[1280px]">
-            {/* Top Row: Brand + Language Pill */}
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55 }}
-                className="space-y-2.5"
-              >
-                <div className="flex items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="text-2xl text-[#f4cf77] sm:text-3xl"
-                  >
-                    ✦
-                  </span>
-                  <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-                    {locale === "ta" ? "நட்சத்திர வழி" : "Natchathira Vazhi"}
-                  </h1>
-                </div>
-
-                <p className="text-sm font-medium text-[#f5e3be] sm:text-base">
+        <div className="relative z-10 mx-auto max-w-[1320px] px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+          {/* COSMIC HEADER BAR matching uploaded screenshot */}
+          <header className="flex flex-col gap-4 pb-4 lg:flex-row lg:items-center lg:justify-between">
+            {/* Brand Logo + Bilingual Subtitle */}
+            <button
+              type="button"
+              onClick={() => setPrimaryTab("home")}
+              className="flex items-center gap-3 text-left focus:outline-none"
+            >
+              <BrandStarLogo />
+              <div>
+                <h1 className="text-2xl font-extrabold leading-tight tracking-wide text-[#ffe49c] sm:text-3xl">
+                  {locale === "ta" ? "நட்சத்திர வழி" : "Natchathira Vazhi"}
+                </h1>
+                <p className="text-xs text-[#e2d4f0] sm:text-[13px]">
+                  <span className="font-semibold text-white">
+                    {locale === "ta" ? "Natchathira Vazhi" : "நட்சத்திர வழி"}
+                  </span>{" "}
+                  <span className="mx-1.5 text-[#f4be44]/70">|</span>
                   {locale === "ta"
-                    ? "ஜாதகம் · திருமணப் பொருத்தம் · திருக்கோவில் தரிசனம்"
-                    : "Jathagam · Marriage Porutham · Temple Tharisanam"}
+                    ? "ராசி பலன்கள் · தினபலன் · பஞ்சாங்கம் · ஜாதகம்"
+                    : "Rasi Insights · Daily · Panchangam · Jathagam"}
                 </p>
-
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={scrollToBirthForm}
-                    className="btn-gold rounded-full px-6 py-2.5 text-sm font-extrabold"
-                  >
-                    {locale === "ta" ? "ஜாதகம் கணிக்க" : "Calculate Jathagam"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrimaryTab("porutham")}
-                    className="rounded-full border-2 border-[#f4cf77]/80 bg-[#460b14]/50 px-6 py-2.5 text-sm font-bold text-white backdrop-blur transition hover:bg-[#5e131e]"
-                  >
-                    {locale === "ta" ? "திருமணப் பொருத்தம்" : "Marriage Porutham"}
-                  </button>
-                </div>
-              </motion.div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div
-                  role="group"
-                  aria-label="Language switch"
-                  className="inline-flex items-center rounded-full bg-white px-1 py-1 text-xs font-bold shadow-lg"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleLocaleSwitch("en")}
-                    className={`rounded-full px-3.5 py-1 transition ${
-                      locale === "en"
-                        ? "bg-[#5e131e] text-white"
-                        : "text-[#460b14] hover:bg-[#fdf6eb]"
-                    }`}
-                  >
-                    English
-                  </button>
-                  <span className="px-0.5 text-[#c9b49a]">|</span>
-                  <button
-                    type="button"
-                    onClick={() => handleLocaleSwitch("ta")}
-                    className={`rounded-full px-3.5 py-1 transition ${
-                      locale === "ta"
-                        ? "bg-[#5e131e] text-white"
-                        : "text-[#460b14] hover:bg-[#fdf6eb]"
-                    }`}
-                  >
-                    தமிழ்
-                  </button>
-                </div>
-
-                {chart && chartHash && chartLocation && (
-                  <button
-                    type="button"
-                    onClick={() => openAssistant(selectedPlanet?.graha)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#f4cf77]/80 bg-[#460b14]/75 px-3.5 py-2 text-xs font-bold text-[#fde6a6] backdrop-blur transition hover:bg-[#5e131e]"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5" />
-                    <span>
-                      {locale === "ta" ? "ஜோதிட உதவியாளர்" : "Astro Assist"}
-                    </span>
-                  </button>
-                )}
               </div>
-            </div>
+            </button>
 
-            {/* Active Chart Summary Pills */}
-            {chart && chartLocation && (
-              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3.5 text-xs">
-                <span className="font-bold text-[#fde6a6]">
-                  {chart.meta.name} ({genderDisplay})
-                </span>
-                <span className="rounded-full bg-white/95 px-2.5 py-0.5 font-semibold text-[#460b14]">
-                  {formatRashi(chart.core.rashi.name, locale)}
-                </span>
-                <span className="rounded-full bg-white/95 px-2.5 py-0.5 font-semibold text-[#460b14]">
-                  {formatNakshatra(chart.core.nakshatra.name, locale)} (P
-                  {chart.core.nakshatra.pada})
-                </span>
-                <span className="rounded-full bg-[#e4a93c] px-2.5 py-0.5 font-bold text-[#3a0910]">
-                  {locale === "ta" ? "லக்னம்:" : "Lagna:"}{" "}
-                  {formatRashi(chart.core.lagna.rashi, locale)} (
-                  {chart.core.lagna.degreeInSign.toFixed(1)}°)
-                </span>
-                <span className="rounded-full bg-[#3c0a12]/80 px-2.5 py-0.5 text-[#f5e3be] ring-1 ring-[#e4a93c]/40">
-                  {SADE_SATI_LABELS[chart.transits.sadeSatiStatus][locale]}
-                </span>
-                {chart.meta.birthTime && (
-                  <span className="text-[#f5e3be]/85">
-                    {chart.meta.birthDate} · {format12HourTime(chart.meta.birthTime)}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        </ParallaxTempleHero>
+            {/* Right Navigation Pills + Language Toggle */}
+            <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+              <nav
+                aria-label="Primary navigation"
+                className="flex flex-wrap items-center gap-1 text-xs font-bold sm:gap-1.5 sm:text-sm"
+              >
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = primaryTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setPrimaryTab(item.id)}
+                      className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 transition ${
+                        active
+                          ? "text-[#ffe7a3]"
+                          : "text-[#f2e8fa] hover:bg-white/10 hover:text-white"
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="cosmicNavPill"
+                          transition={{
+                            type: "spring",
+                            stiffness: 380,
+                            damping: 30,
+                          }}
+                          className="absolute inset-0 rounded-full border-2 border-[#f4be44] bg-[#461659]/85 shadow-[0_0_16px_rgba(244,190,68,0.4)]"
+                        />
+                      )}
+                      <Icon className="relative z-10 h-4 w-4 text-[#f4be44]" />
+                      <span className="relative z-10">
+                        {locale === "ta" ? item.labelTa : item.labelEn}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
 
-        {/* Main Content Container overlapping the bottom of the temple banner */}
-        <div className="relative z-20 mx-auto -mt-10 max-w-[1280px] px-4 pb-12 sm:px-6 lg:px-8">
-          {/* Clean Horizontal Primary Navigation Bar (matches Porutham screenshot) */}
-          <nav
-            aria-label="Primary navigation"
-            className="mb-5 flex flex-wrap items-center gap-1 overflow-x-auto rounded-2xl border border-[#e5d2b3] bg-white/95 px-3 py-1.5 shadow-lg backdrop-blur sm:gap-2 sm:px-5"
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = primaryTab === item.id;
-              return (
+              <span
+                aria-hidden="true"
+                className="hidden h-6 w-px bg-white/25 lg:block"
+              />
+
+              {/* Compact Bilingual Switcher */}
+              <div
+                role="group"
+                aria-label="Language switch"
+                className="inline-flex items-center rounded-full border border-[#f4be44]/50 bg-[#2c0e3e]/75 p-0.5 text-[11px] font-bold backdrop-blur"
+              >
+                <Globe className="ml-2 mr-1 h-3.5 w-3.5 text-[#f4be44]" />
                 <button
-                  key={item.id}
                   type="button"
-                  onClick={() => setPrimaryTab(item.id)}
-                  className={`relative flex shrink-0 items-center gap-1.5 px-3 py-2.5 text-xs font-bold transition sm:text-sm ${
-                    active
-                      ? "text-[#5e131e]"
-                      : "text-[#6f5748] hover:text-[#460b14]"
+                  onClick={() => handleLocaleSwitch("en")}
+                  className={`rounded-full px-2.5 py-1 transition ${
+                    locale === "en"
+                      ? "bg-[#f4be44] text-[#2c0c3b]"
+                      : "text-white/90 hover:text-white"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  <span>{locale === "ta" ? item.labelTa : item.labelEn}</span>
-                  {active && (
-                    <motion.span
-                      layoutId="primaryNavUnderline"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                      className="absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-[#c98a1f]"
-                    />
-                  )}
+                  EN
                 </button>
-              );
-            })}
-          </nav>
+                <button
+                  type="button"
+                  onClick={() => handleLocaleSwitch("ta")}
+                  className={`rounded-full px-2.5 py-1 transition ${
+                    locale === "ta"
+                      ? "bg-[#f4be44] text-[#2c0c3b]"
+                      : "text-white/90 hover:text-white"
+                  }`}
+                >
+                  தமிழ்
+                </button>
+              </div>
 
-          {/* Animated Page Stage */}
-          <main className="space-y-7">
+              {chart && chartHash && chartLocation && (
+                <button
+                  type="button"
+                  onClick={() => openAssistant(selectedPlanet?.graha)}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#f4be44]/70 bg-[#521b69]/80 px-3 py-1.5 text-[11px] font-bold text-[#ffe6a0] transition hover:bg-[#6a2880]"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">
+                    {locale === "ta" ? "AI உதவி" : "AI Assist"}
+                  </span>
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* Main Content Stage */}
+          <main className="space-y-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={primaryTab}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-7"
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="space-y-6"
               >
                 {primaryTab === "home" && (
                   <>
+                    {/* Floating Ivory Pill Today's Panchangam Bar */}
+                    <TodayPanchangamStrip
+                      locale={locale}
+                      place={chartLocation?.place ?? "Coimbatore, Tamil Nadu"}
+                      lat={chartLocation?.lat ?? 11.0168}
+                      lon={chartLocation?.lon ?? 76.9558}
+                      tz={chartLocation?.timezone ?? "Asia/Kolkata"}
+                      onOpenFull={() => setPrimaryTab("panchangam")}
+                    />
+
+                    {/* Cosmic Hero Card + 3x2 Action Tiles + 12 Rashis Grid */}
+                    <HomeShowcase
+                      locale={locale}
+                      selectedRashi={selectedRashi}
+                      onSelectRashi={setSelectedRashi}
+                      onOpenDaily={() => setPrimaryTab("panchangam")}
+                      onOpenWeekly={() => {
+                        if (chart) {
+                          setPrimaryTab("jathagam");
+                          setJathagamTab("dasha");
+                        } else {
+                          scrollToBirthForm();
+                        }
+                      }}
+                      onOpenMonthly={() => {
+                        if (chart) {
+                          setPrimaryTab("jathagam");
+                          setJathagamTab("planets");
+                        } else {
+                          scrollToBirthForm();
+                        }
+                      }}
+                      onOpenYearly={() => {
+                        if (chart) {
+                          setPrimaryTab("jathagam");
+                          setJathagamTab("marriage");
+                        } else {
+                          scrollToBirthForm();
+                        }
+                      }}
+                      onOpenPorutham={() => setPrimaryTab("porutham")}
+                      onOpenJathagam={() => {
+                        if (chart) {
+                          setPrimaryTab("jathagam");
+                          setJathagamTab("overview");
+                        } else {
+                          scrollToBirthForm();
+                        }
+                      }}
+                      onOpenTemples={() => setPrimaryTab("kovils")}
+                    />
+
+                    {/* Active Chart Strip when loaded */}
+                    {chart && (
+                      <div className="temple-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-3 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-extrabold text-[#3f1452]">
+                            {chart.meta.name}
+                          </span>
+                          <span className="rounded-full bg-[#f4e8fb] px-2.5 py-0.5 font-semibold text-[#3f1452]">
+                            {formatRashi(chart.core.rashi.name, locale)}
+                          </span>
+                          <span className="rounded-full bg-[#f4e8fb] px-2.5 py-0.5 font-semibold text-[#3f1452]">
+                            {formatNakshatra(chart.core.nakshatra.name, locale)} P
+                            {chart.core.nakshatra.pada}
+                          </span>
+                          <span className="rounded-full bg-[#f9da88] px-2.5 py-0.5 font-bold text-[#2b1038]">
+                            {locale === "ta" ? "லக்னம்:" : "Lagna:"}{" "}
+                            {formatRashi(chart.core.lagna.rashi, locale)}
+                          </span>
+                          <span className="text-[#5c4268]">
+                            {SADE_SATI_LABELS[chart.transits.sadeSatiStatus][locale]}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPrimaryTab("jathagam");
+                            setJathagamTab("overview");
+                          }}
+                          className="btn-plum rounded-full px-4 py-1.5 text-xs font-bold"
+                        >
+                          {locale === "ta" ? "ஜாதகம் திறக்க" : "Open Jathagam"}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Birth Details Entry & Saved Profiles Table */}
                     <div ref={birthFormRef}>
                       <BirthInputForm
                         locale={locale}
                         activeProfileId={activeProfileId}
-                        onChartLoaded={(payload) => {
-                          handleChartLoaded(payload);
-                        }}
+                        onChartLoaded={handleChartLoaded}
                         onActiveProfileRemoved={handleActiveProfileRemoved}
                         onError={(m) => setLoadError(m)}
                       />
@@ -427,18 +485,6 @@ export function AstroDashboard() {
                         {loadError}
                       </div>
                     )}
-
-                    <HomeShowcase
-                      locale={locale}
-                      onSelectGraha={handleSelectHomeGraha}
-                      onSelectRashi={handleSelectHomeRashi}
-                      onOpenKattam={() => {
-                        setPrimaryTab("jathagam");
-                        setJathagamTab("kundali");
-                      }}
-                      onOpenPorutham={() => setPrimaryTab("porutham")}
-                      onOpenPanchangam={() => setPrimaryTab("panchangam")}
-                    />
                   </>
                 )}
 
@@ -456,7 +502,7 @@ export function AstroDashboard() {
 
                     {chart && (
                       <>
-                        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#eadcc6] bg-white p-1.5 shadow-sm">
+                        <div className="flex flex-wrap gap-1.5 rounded-2xl border border-[#e7d4b3] bg-[#fffaf3]/95 p-1.5 shadow-lg">
                           {jathagamSubTabs.map((sub) => {
                             const Icon = sub.icon;
                             const active = jathagamTab === sub.id;
@@ -467,8 +513,8 @@ export function AstroDashboard() {
                                 onClick={() => setJathagamTab(sub.id)}
                                 className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition ${
                                   active
-                                    ? "bg-[#5e131e] text-white shadow"
-                                    : "text-[#5e131e] hover:bg-[#fdf6eb]"
+                                    ? "bg-[#44165c] text-[#ffe49c] shadow"
+                                    : "text-[#3f1452] hover:bg-[#f6edfa]"
                                 }`}
                               >
                                 <Icon className="h-3.5 w-3.5" />
@@ -486,11 +532,8 @@ export function AstroDashboard() {
                             locale={locale}
                             onSelectGraha={openGrahaDrawer}
                             onNavigateTab={(t) => {
-                              if (t === "kovils") {
-                                setPrimaryTab("kovils");
-                              } else {
-                                setJathagamTab(t as JathagamSubTab);
-                              }
+                              if (t === "kovils") setPrimaryTab("kovils");
+                              else setJathagamTab(t as JathagamSubTab);
                             }}
                           />
                         )}
@@ -506,7 +549,7 @@ export function AstroDashboard() {
                               />
                             </div>
                             <div className="temple-card overflow-hidden rounded-2xl p-5 lg:col-span-5">
-                              <h3 className="mb-3 text-sm font-extrabold uppercase tracking-wider text-[#460b14]">
+                              <h3 className="mb-3 text-sm font-extrabold uppercase tracking-wider text-[#2b1038]">
                                 {locale === "ta"
                                   ? "கிரக பாகை & நிலை"
                                   : "Planetary Positions & Degrees"}
@@ -519,15 +562,15 @@ export function AstroDashboard() {
                                     onClick={() => openGrahaDrawer(p)}
                                     className="flex w-full items-center justify-between py-2.5 text-left transition hover:bg-[#fff7e6]"
                                   >
-                                    <span className="font-bold text-[#460b14]">
+                                    <span className="font-bold text-[#3f1452]">
                                       {p.displayName}
                                       {p.isRetrograde ? " (R)" : ""}
                                     </span>
-                                    <span className="text-[#4a262a]">
+                                    <span className="text-[#4a2b57]">
                                       {formatRashi(p.rashi, locale)} ·{" "}
                                       {p.degreeInSign.toFixed(1)}°
                                     </span>
-                                    <span className="font-semibold text-[#8c5f15]">
+                                    <span className="font-semibold text-[#b87b16]">
                                       {formatNakshatra(p.nakshatra, locale)} P
                                       {p.pada}
                                     </span>
@@ -557,7 +600,7 @@ export function AstroDashboard() {
                         )}
                         {jathagamTab === "muhurta" &&
                           (loadingReading && !reading ? (
-                            <div className="temple-card rounded-2xl p-6 text-center text-sm font-semibold text-[#5e131e]">
+                            <div className="temple-card rounded-2xl p-6 text-center text-sm font-semibold text-[#3f1452]">
                               {locale === "ta"
                                 ? "கோச்சார & முகூர்த்த பலன் தயாராகிறது…"
                                 : "Loading transit & Muhurta reading…"}
@@ -609,41 +652,40 @@ export function AstroDashboard() {
                     onSelectGraha={openGrahaDrawer}
                   />
                 ) : primaryTab === "kovils" ? (
-                  <div className="space-y-4">
-                    <div className="temple-card rounded-2xl p-6 text-center text-sm text-[#4a262a]">
-                      <p className="font-bold text-[#460b14]">
-                        {locale === "ta"
-                          ? "உங்கள் ராசிக்குரிய கோவில்களைத் தனிப்பயனாகக் காண, முகப்பில் பிறப்பு விவரங்களை உள்ளிடவும்."
-                          : "Enter your birth details on the Home page to highlight your personalized Rashi, Lagna, and Dasha temples."}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={scrollToBirthForm}
-                        className="btn-maroon mt-3 rounded-full px-5 py-2 text-xs font-bold"
-                      >
-                        {locale === "ta" ? "ஜாதகம் கணிக்க" : "Enter Birth Details"}
-                      </button>
-                    </div>
+                  <div className="temple-card rounded-2xl p-6 text-center text-sm text-[#4a2b57]">
+                    <Landmark className="mx-auto mb-2 h-8 w-8 text-[#d6931e]" />
+                    <p className="font-bold text-[#2b1038]">
+                      {locale === "ta"
+                        ? "உங்கள் ராசிக்குரிய கோவில்களைத் தனிப்பயனாகக் காண, முகப்பில் பிறப்பு விவரங்களை உள்ளிடவும்."
+                        : "Enter your birth details on the Home page to view your personalized Rashi, Lagna, and Dasha temples."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={scrollToBirthForm}
+                      className="btn-plum mt-3 rounded-full px-5 py-2 text-xs font-bold"
+                    >
+                      {locale === "ta" ? "ஜாதகம் கணிக்க" : "Enter Birth Details"}
+                    </button>
                   </div>
                 ) : null}
               </motion.div>
             </AnimatePresence>
           </main>
-        </div>
 
-        {/* Sacred Maroon Footer matching reference */}
-        <footer className="mt-4 bg-[#460b14] px-4 py-4 text-center text-xs font-medium text-[#f5e3be]">
-          <p>
-            {locale === "ta"
-              ? "பாரம்பரிய வழிகாட்டுதல் மட்டுமே · Traditional guidance only"
-              : "Traditional guidance only · பாரம்பரிய வழிகாட்டுதல் மட்டுமே"}
-          </p>
-          <p className="mt-1 text-[11px] text-[#d8be9a]">
-            {locale === "ta"
-              ? "திருக்கணித நிரயன முறை (Lahiri) · சேமிக்கப்பட்ட ஜாதகங்கள் உங்கள் உலாவியில் (localStorage) மட்டுமே சேமிக்கப்படும்."
-              : "Thirukanitha Sidereal (Lahiri) · Saved profiles are stored locally in your browser (localStorage)."}
-          </p>
-        </footer>
+          {/* Subtle Footer on Sunrise Horizon */}
+          <footer className="mt-10 rounded-2xl bg-[#2b0f3e]/90 px-4 py-3.5 text-center text-xs font-medium text-[#f5e7c9] backdrop-blur">
+            <p>
+              {locale === "ta"
+                ? "பாரம்பரிய வழிகாட்டுதல் மட்டுமே · Traditional guidance only"
+                : "Traditional guidance only · பாரம்பரிய வழிகாட்டுதல் மட்டுமே"}
+            </p>
+            <p className="mt-1 text-[11px] text-[#d6c2e4]">
+              {locale === "ta"
+                ? "திருக்கணித நிரயன முறை (Lahiri) · சேமிக்கப்பட்ட ஜாதகங்கள் உங்கள் உலாவியில் (localStorage) மட்டுமே சேமிக்கப்படும்."
+                : "Thirukanitha Sidereal (Lahiri) · Saved profiles are stored locally in your browser (localStorage)."}
+            </p>
+          </footer>
+        </div>
 
         <GrahaDrawer
           planet={selectedPlanet}

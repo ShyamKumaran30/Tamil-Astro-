@@ -698,7 +698,7 @@ export function BirthInputForm({
   return (
     <section className="temple-card rounded-3xl p-5 text-[#2a1215] sm:p-6">
       <div className="mb-4">
-        <h2 className="text-lg font-extrabold tracking-wide text-[#5e131e]">
+        <h2 className="text-lg font-extrabold tracking-wide text-[#3f1452]">
           {locale === "ta" ? "பிறப்பு விவரங்கள்" : "Birth Details"}
         </h2>
         <p className="text-xs text-[#6f5748]">
@@ -730,7 +730,7 @@ export function BirthInputForm({
               className={inputClass("name")}
             />
             {fieldErrors.name && (
-              <span className="text-[10px] font-semibold text-blue-900">
+              <span className="text-[10px] font-semibold text-[#7f1d1d]">
                 ! {fieldErrors.name}
               </span>
             )}
@@ -756,7 +756,7 @@ export function BirthInputForm({
               <option value="other">{GENDER_LABELS.other[locale]}</option>
             </select>
             {fieldErrors.gender && (
-              <span className="text-[10px] font-semibold text-blue-900">
+              <span className="text-[10px] font-semibold text-[#7f1d1d]">
                 ! {fieldErrors.gender}
               </span>
             )}
@@ -776,7 +776,7 @@ export function BirthInputForm({
               className={inputClass("date")}
             />
             {fieldErrors.date && (
-              <span className="text-[10px] font-semibold text-blue-900">
+              <span className="text-[10px] font-semibold text-[#7f1d1d]">
                 ! {fieldErrors.date}
               </span>
             )}
@@ -838,7 +838,7 @@ export function BirthInputForm({
               </select>
             </div>
             {fieldErrors.time && (
-              <span className="text-[10px] font-semibold text-blue-900">
+              <span className="text-[10px] font-semibold text-[#7f1d1d]">
                 ! {fieldErrors.time}
               </span>
             )}
@@ -866,14 +866,14 @@ export function BirthInputForm({
                 className={inputClass("place")}
               />
               {fieldErrors.place && (
-                <span className="text-[10px] font-semibold text-blue-900">
+                <span className="text-[10px] font-semibold text-[#7f1d1d]">
                   ! {fieldErrors.place}
                 </span>
               )}
             </label>
 
             {loadingGeo && (
-              <p className="mt-1 text-[10px] font-medium text-blue-700">
+              <p className="mt-1 text-[10px] font-medium text-[#6a2880]">
                 {locale === "ta" ? "ஊர் தேடுகிறது…" : "Searching places…"}
               </p>
             )}
@@ -881,19 +881,19 @@ export function BirthInputForm({
             {showDropdown && suggestions.length > 0 && (
               <ul
                 role="listbox"
-                className="absolute z-50 mt-1 max-h-56 w-72 overflow-auto rounded-xl border-2 border-blue-200 bg-white shadow-2xl"
+                className="absolute z-50 mt-1 max-h-56 w-72 overflow-auto rounded-xl border-2 border-[#d6b26a] bg-white shadow-2xl"
               >
                 {suggestions.map((opt) => (
                   <li key={opt.id}>
                     <button
                       type="button"
                       onClick={() => handleSelectGeo(opt)}
-                      className="flex w-full flex-col gap-0.5 border-b border-blue-50 px-3 py-2 text-left text-xs hover:bg-yellow-50"
+                      className="flex w-full flex-col gap-0.5 border-b border-[#f5ebdc] px-3 py-2 text-left text-xs hover:bg-[#fff7e2]"
                     >
-                      <span className="font-semibold text-blue-950">
+                      <span className="font-semibold text-[#2b1038]">
                         {opt.label}
                       </span>
-                      <span className="text-[10px] text-blue-700">
+                      <span className="text-[10px] text-[#6a2880]">
                         {opt.latitude.toFixed(2)}°, {opt.longitude.toFixed(2)}° ·{" "}
                         {opt.timezone}
                       </span>
@@ -904,7 +904,7 @@ export function BirthInputForm({
             )}
 
             {selectedGeo && (
-              <p className="mt-1 text-[10px] font-semibold text-blue-800">
+              <p className="mt-1 text-[10px] font-semibold text-[#3f1452]">
                 ✓ {selectedGeo.latitude.toFixed(2)}°,{" "}
                 {selectedGeo.longitude.toFixed(2)}° · {selectedGeo.timezone}
               </p>
@@ -928,7 +928,7 @@ export function BirthInputForm({
               className={inputClass("country")}
             />
             {fieldErrors.country && (
-              <span className="text-[10px] font-semibold text-blue-900">
+              <span className="text-[10px] font-semibold text-[#7f1d1d]">
                 ! {fieldErrors.country}
               </span>
             )}
@@ -943,7 +943,7 @@ export function BirthInputForm({
               onChange={(e) =>
                 setPrecision(e.target.value as typeof precision)
               }
-              className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-yellow-200"
+              className="rounded-lg border border-[#dfd0b8] bg-[#fffdf8] px-3 py-2 text-xs text-[#2b1038] focus:border-[#c98a1f] focus:outline-none focus:ring-2 focus:ring-[#e4a93c]/30"
             >
               <option value="exact">{PRECISION_LABELS.exact[locale]}</option>
               <option value="approximate">
@@ -976,7 +976,7 @@ export function BirthInputForm({
         </div>
 
         {error && (
-          <p className="mt-3 rounded-lg border-2 border-yellow-500 bg-yellow-50 px-3 py-2 text-xs font-semibold text-blue-950">
+          <p className="mt-3 rounded-lg border-2 border-[#eab308] bg-[#fffbeb] px-3 py-2 text-xs font-semibold text-[#2b1038]">
             {error}
           </p>
         )}
@@ -1013,7 +1013,7 @@ export function BirthInputForm({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-[#5e131e] text-[11px] uppercase tracking-wider text-[#fde6a6]">
+                <tr className="bg-gradient-to-r from-[#240a34] via-[#3f1452] to-[#531c68] text-[11px] uppercase tracking-wider text-[#ffe49c]">
                   <th className="px-4 py-2.5">
                     {locale === "ta" ? "பெயர்" : "Name"}
                   </th>
@@ -1051,10 +1051,10 @@ export function BirthInputForm({
                       className={
                         isActive
                           ? "bg-yellow-50/90"
-                          : "transition-colors hover:bg-blue-50/60"
+                          : "transition-colors hover:bg-[#faf4fd]"
                       }
                     >
-                      <td className="px-4 py-2.5 font-bold text-blue-950">
+                      <td className="px-4 py-2.5 font-bold text-[#2b1038]">
                         {profile.name}
                       </td>
                       <td className="px-3 py-2.5 text-slate-700">
@@ -1064,7 +1064,7 @@ export function BirthInputForm({
                       <td className="px-3 py-2.5 font-mono text-slate-700">
                         {profile.date}
                       </td>
-                      <td className="px-3 py-2.5 font-mono font-bold text-blue-800">
+                      <td className="px-3 py-2.5 font-mono font-bold text-[#3f1452]">
                         {format12HourTime(profile.time)}
                       </td>
                       <td className="px-3 py-2.5 text-slate-700">
@@ -1076,7 +1076,7 @@ export function BirthInputForm({
                       </td>
                       <td className="px-3 py-2.5 text-slate-600">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-blue-700" />
+                          <MapPin className="h-3 w-3 text-[#6a2880]" />
                           {profile.location.lat.toFixed(2)}°,{" "}
                           {profile.location.lon.toFixed(2)}° ·{" "}
                           {profile.location.timezone}
@@ -1089,7 +1089,7 @@ export function BirthInputForm({
                             onClick={() => void handleSelectProfile(profile)}
                             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                               isActive
-                                ? "bg-yellow-400 text-blue-950 ring-1 ring-blue-900/20"
+                                ? "bg-[#f4be44] text-[#2b1038] ring-1 ring-[#3f1452]/20"
                                 : "btn-blue"
                             }`}
                           >
@@ -1109,9 +1109,9 @@ export function BirthInputForm({
                             type="button"
                             onClick={() => handleRemoveProfile(profile.id)}
                             aria-label={`Remove ${profile.name}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-900 transition hover:bg-yellow-100"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#d6c2e4] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#3f1452] transition hover:bg-[#fff7e2]"
                           >
-                            <Trash2 className="h-3 w-3 text-blue-700" />
+                            <Trash2 className="h-3 w-3 text-[#6a2880]" />
                             <span>{locale === "ta" ? "நீக்கு" : "Remove"}</span>
                           </button>
                         </div>
@@ -1130,9 +1130,9 @@ export function BirthInputForm({
         <div className="mt-4 rounded-xl border border-yellow-400 bg-yellow-50/70 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-blue-800" />
+              <Clock className="h-4 w-4 text-[#3f1452]" />
               <div>
-                <p className="text-xs font-bold text-blue-950">
+                <p className="text-xs font-bold text-[#2b1038]">
                   {locale === "ta"
                     ? `பிறப்பு நேரத் திருத்தம் & ±15 / ±30 நிமிட சோதனை (${activeProfile.name} · ${format12HourTime(activeProfile.time)})`
                     : `Birth Time Adjustment & ±15m / ±30m Exactness Finder (${activeProfile.name} · ${format12HourTime(activeProfile.time)})`}
@@ -1152,7 +1152,7 @@ export function BirthInputForm({
                   type="button"
                   disabled={adjustingDelta}
                   onClick={() => void handleQuickDelta(delta)}
-                  className="rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-blue-800 transition hover:bg-blue-700 hover:text-white disabled:opacity-40"
+                  className="rounded-lg border border-[#d6c2e4] bg-white px-2.5 py-1.5 font-mono text-[11px] font-bold text-[#3f1452] transition hover:bg-[#3f1452] hover:text-white disabled:opacity-40"
                 >
                   {delta > 0 ? `+${delta}m` : `${delta}m`}
                 </button>
@@ -1184,9 +1184,9 @@ export function BirthInputForm({
           </div>
 
           {showRectifier && (
-            <div className="mt-4 overflow-hidden rounded-xl border border-blue-200 bg-white">
+            <div className="mt-4 overflow-hidden rounded-xl border border-[#e7d4b3] bg-white">
               {rectifyLoading ? (
-                <div className="p-4 text-center text-xs font-medium text-blue-800">
+                <div className="p-4 text-center text-xs font-medium text-[#3f1452]">
                   {locale === "ta"
                     ? "-30 நிமிடம் முதல் +30 நிமிடம் வரை லக்னம் & நவாம்சம் கணிக்கப்படுகிறது…"
                     : "Computing -30m to +30m Lagna, D9 Navamsha & Nakshatra sensitivity…"}
@@ -1195,7 +1195,7 @@ export function BirthInputForm({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="bg-blue-50 text-[11px] uppercase tracking-wider text-blue-900">
+                      <tr className="bg-[#f6effa] text-[11px] uppercase tracking-wider text-[#2b1038]">
                         <th className="px-4 py-2.5">
                           {locale === "ta" ? "மாற்றம்" : "Shift"}
                         </th>
@@ -1231,10 +1231,10 @@ export function BirthInputForm({
                           <tr
                             key={v.offsetMinutes}
                             className={
-                              isCurrent ? "bg-yellow-50" : "hover:bg-blue-50/50"
+                              isCurrent ? "bg-[#fffbeb]" : "hover:bg-[#faf4fd]"
                             }
                           >
-                            <td className="px-4 py-2 font-mono font-bold text-blue-900">
+                            <td className="px-4 py-2 font-mono font-bold text-[#2b1038]">
                               {v.offsetMinutes === 0
                                 ? locale === "ta"
                                   ? "தற்போது (0m)"
@@ -1246,11 +1246,11 @@ export function BirthInputForm({
                             <td className="px-3 py-2 font-mono text-slate-800">
                               {v.date} · {v.time12}
                             </td>
-                            <td className="px-3 py-2 font-bold text-blue-950">
+                            <td className="px-3 py-2 font-bold text-[#2b1038]">
                               {formatRashi(v.lagna, locale)} (
                               {v.lagnaDegree.toFixed(1)}°)
                             </td>
-                            <td className="px-3 py-2 font-medium text-blue-800">
+                            <td className="px-3 py-2 font-medium text-[#3f1452]">
                               {formatRashi(v.d9Lagna, locale)}
                             </td>
                             <td className="px-3 py-2 text-slate-700">
@@ -1259,7 +1259,7 @@ export function BirthInputForm({
                             </td>
                             <td className="px-4 py-2 text-right">
                               {isCurrent ? (
-                                <span className="rounded-md bg-yellow-300 px-2.5 py-1 text-[11px] font-bold text-blue-950">
+                                <span className="rounded-md bg-[#f4be44] px-2.5 py-1 text-[11px] font-bold text-[#2b1038]">
                                   {locale === "ta" ? "நடப்பு" : "Active"}
                                 </span>
                               ) : (
