@@ -417,7 +417,18 @@ export function MarriagePoruthamPanel({
         }),
       });
 
-      const data = (await res.json()) as PoruthamApiResponse;
+      const rawText = await res.text();
+      let data: PoruthamApiResponse | null = null;
+      try {
+        data = JSON.parse(rawText) as PoruthamApiResponse;
+      } catch {
+        setError(
+          locale === "ta"
+            ? "சர்வரில் தற்காலிகப் பிழை ஏற்பட்டுள்ளது. தயவுசெய்து மீண்டும் முயற்சிக்கவும்."
+            : "Temporary server error. Please try again in a moment."
+        );
+        return;
+      }
       setResponse(data);
       if (!res.ok) {
         setError(data.error ?? "Unable to fetch Porutham result.");

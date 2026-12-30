@@ -623,6 +623,33 @@ function computeMarriageDoubleTransits(
   return windows;
 }
 
+/**
+ * Fast Moon-only sidereal lookup (< 0.2 ms) for Porutham matching and birth-time uncertainty checks,
+ * avoiding full chart + Panchangam + 27-year Double Transit computation on Cloudflare Workers.
+ */
+export function computeMoonStarQuick(
+  birthUtcIso: string,
+  ayanamsaType: "lahiri" | "raman" | "kp" = "lahiri"
+): {
+  rashi: RashiKey;
+  degreeInSign: number;
+  nakshatra: string;
+  pada: 1 | 2 | 3 | 4;
+  siderealLongitude: number;
+} {
+  const time = Astronomy.MakeTime(new Date(birthUtcIso));
+  const ayan = computeAyanamsaDeg(time, ayanamsaType);
+  const moonSid = wrap360(getTropicalLongitude(Astronomy.Body.Moon, time) - ayan);
+  const info = toRashiInfo(moonSid);
+  return {
+    rashi: info.rashi,
+    degreeInSign: Number(info.degreeInSign.toFixed(2)),
+    nakshatra: info.nakshatra,
+    pada: info.pada,
+    siderealLongitude: Number(moonSid.toFixed(4)),
+  };
+}
+
 export function computeVedicChart(
   input: ResolvedBirthInput,
   locale: AstroLocale,

@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveBirthInput } from "@/lib/astro/normalizeInput";
 import { fetchProkeralaPorutham } from "@/lib/astro/prokeralaPorutham";
-import { shiftBirthDateTime } from "@/lib/astro/timeFormat";
-import { computeVedicChart } from "@/lib/astro/vedicEngine";
+import { computeMoonStarQuick } from "@/lib/astro/vedicEngine";
 import type { RashiKey } from "@/lib/astro/i18n";
 
 export const dynamic = "force-dynamic";
@@ -46,98 +45,78 @@ export interface UncertaintyInfo {
   messageTa: string | null;
 }
 
-function checkMoonUncertainty(
-  baseChart: ReturnType<typeof computeVedicChart>,
-  person: z.infer<typeof personSchema>,
-  coords: { latitude: number; longitude: number; timezone: string },
-  locale: "en" | "ta"
-): Promise<UncertaintyInfo> {
-  return (async () => {
-    if (person.precision === "exact") {
-      return {
-        uncertain: false,
-        rashiMayChange: false,
-        nakshatraMayChange: false,
-        padaMayChange: false,
-        alternateRashis: [],
-        alternateNakshatras: [],
-        messageEn: null,
-        messageTa: null,
-      };
-    }
-
-    const offsets =
-      person.precision === "unknown"
-        ? [-360, -180, -60, 60, 180, 360]
-        : [-60, -30, 30, 60];
-
-    const rashiSet = new Set<RashiKey>([baseChart.core.rashi.name]);
-    const nakSet = new Set<string>([baseChart.core.nakshatra.name]);
-    const padaSet = new Set<string>([
-      `${baseChart.core.nakshatra.name}-${baseChart.core.nakshatra.pada}`,
-    ]);
-
-    for (const delta of offsets) {
-      const shifted = shiftBirthDateTime(person.date, person.time, delta);
-      const resolved = await resolveBirthInput(
-        {
-          name: "check",
-          gender: "other",
-          date: shifted.date,
-          time: shifted.time,
-          place: person.place,
-          country: person.country,
-          precision: person.precision,
-          ayanamsa: "lahiri",
-          nodeType: "mean",
-          locale,
-          coordinates: coords,
-        },
-        ENGINE_VERSION
-      );
-      const c = computeVedicChart(resolved, locale, ENGINE_VERSION);
-      rashiSet.add(c.core.rashi.name);
-      nakSet.add(c.core.nakshatra.name);
-      padaSet.add(`${c.core.nakshatra.name}-${c.core.nakshatra.pada}`);
-    }
-
-    const rashiMayChange = rashiSet.size > 1;
-    const nakshatraMayChange = nakSet.size > 1;
-    const padaMayChange = padaSet.size > 1;
-    const uncertain = rashiMayChange || nakshatraMayChange || padaMayChange;
-
-    const windowLabelEn =
-      person.precision === "unknown" ? "within ±6 hours" : "within ±1 hour";
-    const windowLabelTa =
-      person.precision === "unknown" ? "±6 மணி நேரத்திற்குள்" : "±1 மணி நேரத்திற்குள்";
-
+function checkMoonUncertaintyQuick(
+  baseMoon: ReturnType<typeof computeMoonStarQuick>,
+  birthUtcIso: string,
+  precision: "exact" | "approximate" | "unknown"
+): UncertaintyInfo {
+  if (precision === "exact") {
     return {
-      uncertain,
-      rashiMayChange,
-      nakshatraMayChange,
-      padaMayChange,
-      alternateRashis: Array.from(rashiSet),
-      alternateNakshatras: Array.from(nakSet),
-      messageEn: uncertain
-        ? `Birth time is marked ${person.precision}: ${[
-            rashiMayChange ? "Moon Rasi" : null,
-            nakshatraMayChange ? "Nakshatra" : null,
-            padaMayChange && !nakshatraMayChange ? "Pada" : null,
-          ]
-            .filter(Boolean)
-            .join(" / ")} can change ${windowLabelEn}. Verify exact time before final matching.`
-        : null,
-      messageTa: uncertain
-        ? `பிறப்பு நேரம் ${person.precision === "unknown" ? "தெரியாது" : "தோராயம்"} எனக் குறிக்கப்பட்டுள்ளது: ${windowLabelTa} ${[
-            rashiMayChange ? "சந்திர ராசி" : null,
-            nakshatraMayChange ? "நட்சத்திரம்" : null,
-            padaMayChange && !nakshatraMayChange ? "பாதம்" : null,
-          ]
-            .filter(Boolean)
-            .join(" / ")} மாற வாய்ப்புள்ளது.`
-        : null,
+      uncertain: false,
+      rashiMayChange: false,
+      nakshatraMayChange: false,
+      padaMayChange: false,
+      alternateRashis: [],
+      alternateNakshatras: [],
+      messageEn: null,
+      messageTa: null,
     };
-  })();
+  }
+
+  const baseMs = new Date(birthUtcIso).getTime();
+  const offsetsMin =
+    precision === "unknown"
+      ? [-360, -180, -60, 60, 180, 360]
+      : [-60, -30, 30, 60];
+
+  const rashiSet = new Set<RashiKey>([baseMoon.rashi]);
+  const nakSet = new Set<string>([baseMoon.nakshatra]);
+  const padaSet = new Set<string>([`${baseMoon.nakshatra}-${baseMoon.pada}`]);
+
+  for (const deltaMin of offsetsMin) {
+    const shiftedIso = new Date(baseMs + deltaMin * 60_000).toISOString();
+    const m = computeMoonStarQuick(shiftedIso, "lahiri");
+    rashiSet.add(m.rashi);
+    nakSet.add(m.nakshatra);
+    padaSet.add(`${m.nakshatra}-${m.pada}`);
+  }
+
+  const rashiMayChange = rashiSet.size > 1;
+  const nakshatraMayChange = nakSet.size > 1;
+  const padaMayChange = padaSet.size > 1;
+  const uncertain = rashiMayChange || nakshatraMayChange || padaMayChange;
+
+  const windowLabelEn =
+    precision === "unknown" ? "within ±6 hours" : "within ±1 hour";
+  const windowLabelTa =
+    precision === "unknown" ? "±6 மணி நேரத்திற்குள்" : "±1 மணி நேரத்திற்குள்";
+
+  return {
+    uncertain,
+    rashiMayChange,
+    nakshatraMayChange,
+    padaMayChange,
+    alternateRashis: Array.from(rashiSet),
+    alternateNakshatras: Array.from(nakSet),
+    messageEn: uncertain
+      ? `Birth time is marked ${precision}: ${[
+          rashiMayChange ? "Moon Rasi" : null,
+          nakshatraMayChange ? "Nakshatra" : null,
+          padaMayChange && !nakshatraMayChange ? "Pada" : null,
+        ]
+          .filter(Boolean)
+          .join(" / ")} can change ${windowLabelEn}. Verify exact time before final matching.`
+      : null,
+    messageTa: uncertain
+      ? `பிறப்பு நேரம் ${precision === "unknown" ? "தெரியாது" : "தோராயம்"} எனக் குறிக்கப்பட்டுள்ளது: ${windowLabelTa} ${[
+          rashiMayChange ? "சந்திர ராசி" : null,
+          nakshatraMayChange ? "நட்சத்திரம்" : null,
+          padaMayChange && !nakshatraMayChange ? "பாதம்" : null,
+        ]
+          .filter(Boolean)
+          .join(" / ")} மாற வாய்ப்புள்ளது.`
+      : null,
+  };
 }
 
 export async function POST(req: Request) {
@@ -190,47 +169,35 @@ export async function POST(req: Request) {
       ),
     ]);
 
-    const brideChart = computeVedicChart(brideResolved, locale, ENGINE_VERSION);
-    const groomChart = computeVedicChart(groomResolved, locale, ENGINE_VERSION);
+    const brideMoon = computeMoonStarQuick(brideResolved.birthUtcIso, "lahiri");
+    const groomMoon = computeMoonStarQuick(groomResolved.birthUtcIso, "lahiri");
 
-    const [brideUncertainty, groomUncertainty] = await Promise.all([
-      checkMoonUncertainty(
-        brideChart,
-        bride,
-        {
-          latitude: brideResolved.latitude,
-          longitude: brideResolved.longitude,
-          timezone: brideResolved.timezone,
-        },
-        locale
-      ),
-      checkMoonUncertainty(
-        groomChart,
-        groom,
-        {
-          latitude: groomResolved.latitude,
-          longitude: groomResolved.longitude,
-          timezone: groomResolved.timezone,
-        },
-        locale
-      ),
-    ]);
+    const brideUncertainty = checkMoonUncertaintyQuick(
+      brideMoon,
+      brideResolved.birthUtcIso,
+      bride.precision
+    );
+    const groomUncertainty = checkMoonUncertaintyQuick(
+      groomMoon,
+      groomResolved.birthUtcIso,
+      groom.precision
+    );
 
     const calculatedProfiles = {
       bride: {
-        rashi: brideChart.core.rashi.name,
-        nakshatra: brideChart.core.nakshatra.name,
-        pada: brideChart.core.nakshatra.pada,
-        degreeInSign: brideChart.core.rashi.degreeInSign,
+        rashi: brideMoon.rashi,
+        nakshatra: brideMoon.nakshatra,
+        pada: brideMoon.pada,
+        degreeInSign: brideMoon.degreeInSign,
         timezone: brideResolved.timezone,
         precision: bride.precision,
         uncertainty: brideUncertainty,
       },
       groom: {
-        rashi: groomChart.core.rashi.name,
-        nakshatra: groomChart.core.nakshatra.name,
-        pada: groomChart.core.nakshatra.pada,
-        degreeInSign: groomChart.core.rashi.degreeInSign,
+        rashi: groomMoon.rashi,
+        nakshatra: groomMoon.nakshatra,
+        pada: groomMoon.pada,
+        degreeInSign: groomMoon.degreeInSign,
         timezone: groomResolved.timezone,
         precision: groom.precision,
         uncertainty: groomUncertainty,
@@ -243,22 +210,22 @@ export async function POST(req: Request) {
       },
     };
 
-    // 2. Call Prokerala Thirumana Porutham API strictly from server (NEVER invent scores!)
+    // 2. Call matching service strictly from server (NEVER invent scores!)
     try {
       const porutham = await fetchProkeralaPorutham({
         bride: {
-          rashi: brideChart.core.rashi.name,
-          nakshatra: brideChart.core.nakshatra.name,
-          pada: brideChart.core.nakshatra.pada,
+          rashi: brideMoon.rashi,
+          nakshatra: brideMoon.nakshatra,
+          pada: brideMoon.pada,
           birthUtcIso: brideResolved.birthUtcIso,
           latitude: brideResolved.latitude,
           longitude: brideResolved.longitude,
           timezone: brideResolved.timezone,
         },
         groom: {
-          rashi: groomChart.core.rashi.name,
-          nakshatra: groomChart.core.nakshatra.name,
-          pada: groomChart.core.nakshatra.pada,
+          rashi: groomMoon.rashi,
+          nakshatra: groomMoon.nakshatra,
+          pada: groomMoon.pada,
           birthUtcIso: groomResolved.birthUtcIso,
           latitude: groomResolved.latitude,
           longitude: groomResolved.longitude,
