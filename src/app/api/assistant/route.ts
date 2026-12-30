@@ -12,6 +12,9 @@ import {
   saveAssistantQuery,
 } from "@/lib/db";
 import { normalizeCityBucket } from "@/lib/validation/dailyReading";
+import { getServerEnv } from "@/lib/cloudflareEnv";
+
+export const dynamic = "force-dynamic";
 
 const assistantRequestSchema = z.object({
   chartHash: z.string().trim().min(16).max(128),
@@ -252,12 +255,12 @@ export async function POST(req: Request) {
       localTimeHHMM: ctx.localTimeHHMM,
     };
 
-    const geminiKey = process.env.GEMINI_API_KEY;
+    const geminiKey = getServerEnv("GEMINI_API_KEY");
     if (!geminiKey) {
       return NextResponse.json(fallbackPayload);
     }
 
-    const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+    const model = getServerEnv("GEMINI_MODEL") ?? "gemini-2.5-flash";
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
       geminiKey
     )}`;

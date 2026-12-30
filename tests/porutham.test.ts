@@ -8,6 +8,7 @@ import {
   checkExplainRateLimit,
   sanitizeExplainResults,
 } from "@/lib/astro/explainGuard";
+import { getCloudflareAiBinding, getServerEnv } from "@/lib/cloudflareEnv";
 
 describe("Prokerala 10 Porutham Normalizer", () => {
   const sampleProkeralaPayload = {
@@ -110,5 +111,38 @@ describe("AI Explain Route Privacy & Rate Limiting", () => {
     assert.equal(checkExplainRateLimit(key, t0 + 2000), false);
     // Allowed again after 10 min window expires
     assert.equal(checkExplainRateLimit(key, t0 + 10 * 60 * 1000 + 500), true);
+  });
+});
+
+describe("Cloudflare Workers Runtime Env & AI Binding Helper", () => {
+  it("reads secrets from Cloudflare context env before process.env and resolves AI binding", () => {
+    const sym = Symbol.for("__cloudflare-context__");
+    const g = globalThis as Record<PropertyKey, unknown>;
+    const prevCf = g[sym];
+    const prevNode = process.env.PROKERALA_CLIENT_ID;
+    const prevFallback = process.env.TEST_FALLBACK_VAR;
+
+    try {
+      process.env.PROKERALA_CLIENT_ID = "node-id";
+      process.env.TEST_FALLBACK_VAR = "from-process";
+      const fakeAi = { run: async () => ({ response: "ok" }) };
+      g[sym] = {
+        env: {
+          PROKERALA_CLIENT_ID: "cf-worker-id",
+          AI: fakeAi,
+        },
+      };
+
+      assert.equal(getServerEnv("PROKERALA_CLIENT_ID"), "cf-worker-id");
+      assert.equal(getServerEnv("TEST_FALLBACK_VAR"), "from-process");
+      assert.equal(getCloudflareAiBinding(), fakeAi);
+    } finally {
+      if (prevCf === undefined) delete g[sym];
+      else g[sym] = prevCf;
+      if (prevNode === undefined) delete process.env.PROKERALA_CLIENT_ID;
+      else process.env.PROKERALA_CLIENT_ID = prevNode;
+      if (prevFallback === undefined) delete process.env.TEST_FALLBACK_VAR;
+      else process.env.TEST_FALLBACK_VAR = prevFallback;
+    }
   });
 });

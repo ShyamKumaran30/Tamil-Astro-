@@ -188,7 +188,7 @@ function PersonFieldsCard({
                 {locale === "ta" ? "துல்லியம் (Exact)" : "Exact"}
               </option>
               <option value="approximate">
-                {locale === "ta" ? "தோராயம் (±15–60 நி)" : "Approximate (±15–60m)"}
+                {locale === "ta" ? "தோராயம் (±60 நி)" : "Approx (±60m)"}
               </option>
               <option value="unknown">
                 {locale === "ta" ? "தெரியாது (Unknown)" : "Unknown"}

@@ -6,6 +6,8 @@ import { shiftBirthDateTime } from "@/lib/astro/timeFormat";
 import { computeVedicChart } from "@/lib/astro/vedicEngine";
 import type { RashiKey } from "@/lib/astro/i18n";
 
+export const dynamic = "force-dynamic";
+
 const ENGINE_VERSION = "jpl-lahiri-v6";
 
 const personSchema = z.object({
@@ -273,7 +275,7 @@ export async function POST(req: Request) {
           error: missingCreds
             ? locale === "ta"
               ? "Prokerala Porutham API விசைகள் (PROKERALA_CLIENT_ID / PROKERALA_CLIENT_SECRET) சர்வரில் இன்னும் அமைக்கப்படவில்லை. ராசி & நட்சத்திரக் கணிப்பு மட்டும் கீழே காட்டப்பட்டுள்ளது."
-              : "Prokerala Porutham API secrets (PROKERALA_CLIENT_ID / PROKERALA_CLIENT_SECRET) are not configured on the server yet. Calculated Moon Rasi, Nakshatra & Pada are shown above — no Porutham score was invented."
+              : "Prokerala Porutham API secrets (PROKERALA_CLIENT_ID / PROKERALA_CLIENT_SECRET) are not configured on the server yet. Calculated Moon Rasi, Nakshatra & Pada are shown below — no Porutham score was invented."
             : locale === "ta"
               ? `Prokerala API இணைப்புப் பிழை: ${rawMsg}. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.`
               : `Prokerala Porutham API error: ${rawMsg}. Please try again shortly — no result was fabricated.`,

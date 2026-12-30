@@ -15,6 +15,9 @@ import {
   dailyReadingRequestSchema,
   normalizeCityBucket,
 } from "@/lib/validation/dailyReading";
+import { getServerEnv } from "@/lib/cloudflareEnv";
+
+export const dynamic = "force-dynamic";
 
 const PROMPT_VERSION = "grounded-v2";
 
@@ -22,10 +25,10 @@ async function callGeminiReading(
   systemPrompt: string,
   userPrompt: string
 ): Promise<Partial<DeliveredReading>> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = getServerEnv("GEMINI_API_KEY");
   if (!apiKey) throw new Error("GEMINI_API_KEY unset");
 
-  const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+  const model = getServerEnv("GEMINI_MODEL") ?? "gemini-2.5-flash";
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
       apiKey
@@ -115,12 +118,13 @@ export async function POST(req: Request) {
     const chart = snapshot.payload as ChartPayload;
     const alerts = evaluateTransitAlerts(chart);
 
+    const geminiKey = getServerEnv("GEMINI_API_KEY");
     const reading = await deliverReading({
       chart,
       alerts,
       currentCity,
       locale,
-      callLlm: process.env.GEMINI_API_KEY
+      callLlm: geminiKey
         ? async (sys, usr) => callGeminiReading(sys, usr)
         : undefined,
     });
@@ -128,7 +132,7 @@ export async function POST(req: Request) {
     const cityBucket = normalizeCityBucket(country, place);
     const modelName =
       reading.source === "llm"
-        ? process.env.GEMINI_MODEL ?? "gemini-2.5-flash"
+        ? getServerEnv("GEMINI_MODEL") ?? "gemini-2.5-flash"
         : "deterministic-fallback";
 
     await saveDailyReading({

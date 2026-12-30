@@ -3,6 +3,9 @@ import {
   checkExplainRateLimit,
   sanitizeExplainResults,
 } from "@/lib/astro/explainGuard";
+import { getCloudflareAiBinding } from "@/lib/cloudflareEnv";
+
+export const dynamic = "force-dynamic";
 
 const SYSTEM_RULES = [
   "Explain a marriage porutham result simply and respectfully.",
@@ -16,31 +19,12 @@ async function runWorkersAi(
   results: Array<{ name: string; match: boolean }>,
   language: "Tamil" | "English"
 ): Promise<string> {
-  // Dynamically resolve Cloudflare context so local Node builds/tests work cleanly without @opennextjs/cloudflare installed.
-  const modName = "@opennextjs/cloudflare";
-  const cfMod = (await import(/* webpackIgnore: true */ modName)) as {
-    getCloudflareContext?: () => {
-      env?: {
-        AI?: {
-          run: (
-            model: string,
-            input: unknown
-          ) => Promise<Record<string, unknown>>;
-        };
-      };
-    };
-  };
-
-  if (typeof cfMod?.getCloudflareContext !== "function") {
-    throw new Error("Cloudflare Workers AI context unavailable");
+  const ai = getCloudflareAiBinding();
+  if (!ai) {
+    throw new Error("AI_BINDING_MISSING");
   }
 
-  const { env } = cfMod.getCloudflareContext();
-  if (!env?.AI) {
-    throw new Error("AI binding missing on Worker");
-  }
-
-  const out = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+  const out = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
     messages: [
       { role: "system", content: `${SYSTEM_RULES}\nReply in ${language}.` },
       { role: "user", content: JSON.stringify(results) },
@@ -101,9 +85,15 @@ export async function POST(req: Request) {
 
     const text = await runWorkersAi(results, language);
     return NextResponse.json({ text, aiGenerated: true });
-  } catch {
+  } catch (err) {
+    const code = err instanceof Error ? err.message : "";
     return NextResponse.json(
-      { error: "AI explanation unavailable" },
+      {
+        error:
+          code === "AI_BINDING_MISSING"
+            ? "AI explanation unavailable (Workers AI binding 'AI' is not attached yet)"
+            : "AI explanation unavailable",
+      },
       { status: 503 }
     );
   }

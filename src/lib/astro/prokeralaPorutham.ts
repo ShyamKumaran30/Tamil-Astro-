@@ -1,5 +1,6 @@
 import { NAKSHATRA_NAMES_EN, NAKSHATRA_NAMES_TA } from "@/lib/astro/panchangam";
 import type { RashiKey } from "@/lib/astro/i18n";
+import { getServerEnv } from "@/lib/cloudflareEnv";
 
 export const CANONICAL_PORUTHAM_NAMES = [
   "Dinam",
@@ -246,8 +247,8 @@ export function normalizeProkeralaPoruthamResponse(
 let cachedToken: { token: string; expiresAtMs: number } | null = null;
 
 async function getProkeralaAccessToken(): Promise<string> {
-  const clientId = process.env.PROKERALA_CLIENT_ID;
-  const clientSecret = process.env.PROKERALA_CLIENT_SECRET;
+  const clientId = getServerEnv("PROKERALA_CLIENT_ID");
+  const clientSecret = getServerEnv("PROKERALA_CLIENT_SECRET");
 
   if (!clientId || !clientSecret) {
     throw new Error("PROKERALA_CREDENTIALS_MISSING");
@@ -294,7 +295,7 @@ export async function fetchProkeralaPorutham(params: {
   ayanamsa?: 1 | 3 | 5;
 }): Promise<NormalizedPoruthamResult> {
   const baseEndpoint =
-    process.env.PROKERALA_PORUTHAM_URL ??
+    getServerEnv("PROKERALA_PORUTHAM_URL") ??
     "https://api.prokerala.com/v2/astrology/thirumana-porutham";
 
   const token = await getProkeralaAccessToken();
