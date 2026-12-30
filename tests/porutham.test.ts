@@ -52,6 +52,91 @@ describe("Prokerala 10 Porutham Normalizer", () => {
     assert.equal(out.vedhaiWarning.kind, "Vedhai");
   });
 
+  it("parses exact live Prokerala system=tamil EN & TA responses (total_points, Veda, Rasi Lord, ரஜ்ஜி, ராசியாதிபதி)", () => {
+    const liveEn = {
+      status: "ok",
+      data: {
+        girl_info: {
+          nakshatra: { id: 21, name: "Shravana", pada: 4 },
+          rasi: { id: 9, name: "Makara", lord: { name: "Saturn", vedic_name: "Shani" } },
+        },
+        boy_info: {
+          nakshatra: { id: 7, name: "Pushya", pada: 1 },
+          rasi: { id: 3, name: "Karka", lord: { name: "Moon", vedic_name: "Chandra" } },
+        },
+        maximum_points: 10,
+        total_points: 5.5,
+        message: { type: "Average", description: "Marriage compatibility is Madhyama." },
+        matches: [
+          { id: 1, name: "Dina Porutham", has_porutham: false },
+          { id: 2, name: "Gana Porutham", has_porutham: true },
+          { id: 3, name: "Mahendra Porutham", has_porutham: false },
+          { id: 4, name: "Stree Deergha Porutham", has_porutham: true },
+          { id: 5, name: "Yoni Porutham", has_porutham: false },
+          { id: 6, name: "Veda Porutham", has_porutham: true },
+          { id: 7, name: "Rajju Porutham", has_porutham: true },
+          { id: 8, name: "Rasi Porutham", has_porutham: true },
+          { id: 9, name: "Rasi Lord Porutham", has_porutham: true },
+          { id: 10, name: "Vasya Porutham", has_porutham: false },
+        ],
+      },
+    };
+    const enOut = normalizeProkeralaPoruthamResponse(liveEn, {
+      locale: "en",
+      bride: { rashi: "Makara", nakshatra: "Shravana", pada: 4 },
+      groom: { rashi: "Karka", nakshatra: "Pushya", pada: 1 },
+    });
+    assert.equal(enOut.score, 5.5);
+    assert.equal(enOut.matchedCount, 6);
+    assert.equal(enOut.rajjuWarning.active, false);
+    assert.equal(enOut.vedhaiWarning.active, false);
+    assert.equal(
+      enOut.matches.find((m) => m.name === "Rasiyathipathi")?.brideValue,
+      "Makara (Shani)"
+    );
+
+    const liveTa = {
+      status: "ok",
+      data: {
+        girl_info: {
+          nakshatra: { id: 21, name: "திருவோணம்", pada: 4 },
+          rasi: { id: 9, name: "மகரம்", lord: { name: "சனி", vedic_name: "சனி" } },
+        },
+        boy_info: {
+          nakshatra: { id: 7, name: "பூசம்", pada: 1 },
+          rasi: { id: 3, name: "கடகம்", lord: { name: "சந்திரன்", vedic_name: "சந்திரன்" } },
+        },
+        maximum_points: 10,
+        total_points: 5.5,
+        message: { type: "திருப்திகரமான பொருத்தம்", description: "திருமண பொருத்தம் திருப்திகரமாக உள்ளது" },
+        matches: [
+          { id: 1, name: "தினப் பொருத்தம்", has_porutham: false },
+          { id: 2, name: "கணப் பொருத்தம்", has_porutham: true },
+          { id: 3, name: "மகேந்திர பொருத்தம்", has_porutham: false },
+          { id: 4, name: "ஸ்ரீ தீர்க்க பொருத்தம்", has_porutham: true },
+          { id: 5, name: "யோனி பொருத்தம்", has_porutham: false },
+          { id: 6, name: "வேதை பொருத்தம்", has_porutham: true },
+          { id: 7, name: "ரஜ்ஜி பொருத்தம்", has_porutham: true },
+          { id: 8, name: "ராசி பொருத்தம்", has_porutham: true },
+          { id: 9, name: "ராசியாதிபதி பொருத்தம்", has_porutham: true },
+          { id: 10, name: "வசிய பொருத்தம்", has_porutham: false },
+        ],
+      },
+    };
+    const taOut = normalizeProkeralaPoruthamResponse(liveTa, {
+      locale: "ta",
+      bride: { rashi: "Makara", nakshatra: "Shravana", pada: 4 },
+      groom: { rashi: "Karka", nakshatra: "Pushya", pada: 1 },
+    });
+    assert.equal(taOut.score, 5.5);
+    assert.equal(taOut.matchedCount, 6);
+    assert.equal(taOut.matches.find((m) => m.name === "Dinam")?.brideValue, "திருவோணம் P4");
+    assert.equal(
+      taOut.matches.find((m) => m.name === "Rasiyathipathi")?.groomValue,
+      "கடகம் (சந்திரன்)"
+    );
+  });
+
   it("throws instead of inventing results when API omits poruthams", () => {
     assert.throws(
       () =>

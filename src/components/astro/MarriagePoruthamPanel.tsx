@@ -679,6 +679,11 @@ export function MarriagePoruthamPanel({
                     <p className="mt-1 text-xs font-semibold text-[#6f5748]">
                       {porutham.messageDescription}
                     </p>
+                    <span className="mt-2 inline-block rounded-full bg-[#f6effa] px-3 py-0.5 text-[11px] font-bold text-[#3f1452]">
+                      {locale === "ta"
+                        ? `${porutham.matchedCount} / 10 பொருத்தங்கள் பொருந்தும்`
+                        : `${porutham.matchedCount} / 10 poruthams matched`}
+                    </span>
                   </div>
 
                   {/* Separate Rajju & Vedhai Warnings */}
