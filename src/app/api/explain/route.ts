@@ -1,49 +1,100 @@
 import { NextResponse } from "next/server";
 import {
   checkExplainRateLimit,
+  sanitizeExplainPerson,
   sanitizeExplainResults,
 } from "@/lib/astro/explainGuard";
-import { getCloudflareAiBinding } from "@/lib/cloudflareEnv";
+import { buildDeepPoruthamAnalysis } from "@/lib/astro/poruthamDeepAnalysis";
+import { getCloudflareAiBinding, getServerEnv } from "@/lib/cloudflareEnv";
 
 export const dynamic = "force-dynamic";
 
 const SYSTEM_RULES = [
-  "Explain a marriage porutham result simply and respectfully.",
-  "Use only the given results; never change or recalculate them.",
-  "Do not predict divorce, death, illness or childlessness.",
-  "Do not tell the couple whether to marry.",
-  "Say this is traditional guidance only.",
+  "You are a respectful, clear Vedic astrology explainer.",
+  "Use ONLY the calculated values provided — never invent planets, degrees, Dashas, or change any Porutham verdict.",
+  "Clearly explain: (1) why the overall match is strong, balanced, or needs review, (2) which areas work well together, (3) which areas need patience/closer chart review, and (4) which key planets (Moon, Rasi lords, Nakshatra lords, Venus, Jupiter) matter most.",
+  "Never predict divorce, death, illness, or childlessness. Never tell the couple whether to marry. Avoid fear-based tone.",
+  "End with a short note that this is traditional guidance only.",
 ].join(" ");
 
-async function runWorkersAi(
-  results: Array<{ name: string; match: boolean }>,
-  language: "Tamil" | "English"
-): Promise<string> {
+async function tryGenerateAiNarrative(params: {
+  language: "Tamil" | "English";
+  payload: Record<string, unknown>;
+}): Promise<{ text: string; provider: "workers-ai" | "gemini" } | null> {
+  const userJson = JSON.stringify(params.payload);
+
+  // 1. Try Cloudflare Workers AI binding if attached
   const ai = getCloudflareAiBinding();
-  if (!ai) {
-    throw new Error("AI_BINDING_MISSING");
+  if (ai) {
+    try {
+      const out = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
+        messages: [
+          {
+            role: "system",
+            content: `${SYSTEM_RULES}\nReply strictly in ${params.language}. Use short clear headings/bullets.`,
+          },
+          { role: "user", content: userJson },
+        ],
+        max_tokens: 1500,
+      });
+      const choices = out?.choices as
+        | Array<{ message?: { content?: string } }>
+        | undefined;
+      const text =
+        (typeof out?.response === "string" && out.response) ||
+        choices?.[0]?.message?.content ||
+        "";
+      if (text.trim()) {
+        return { text: text.trim(), provider: "workers-ai" };
+      }
+    } catch {
+      // Fall through cleanly to Gemini or structured calculated analysis
+    }
   }
 
-  const out = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
-    messages: [
-      { role: "system", content: `${SYSTEM_RULES}\nReply in ${language}.` },
-      { role: "user", content: JSON.stringify(results) },
-    ],
-    max_tokens: 1500,
-  });
-
-  const choices = out?.choices as
-    | Array<{ message?: { content?: string } }>
-    | undefined;
-  const text =
-    (typeof out?.response === "string" && out.response) ||
-    choices?.[0]?.message?.content ||
-    "";
-
-  if (!text.trim()) {
-    throw new Error("Empty reply from Workers AI");
+  // 2. Try Gemini API if server secret GEMINI_API_KEY is configured
+  const geminiKey = getServerEnv("GEMINI_API_KEY");
+  if (geminiKey) {
+    try {
+      const model = getServerEnv("GEMINI_MODEL") ?? "gemini-2.5-flash";
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+          geminiKey
+        )}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [
+                {
+                  text: `${SYSTEM_RULES}\nReply strictly in ${params.language}.`,
+                },
+              ],
+            },
+            contents: [{ role: "user", parts: [{ text: userJson }] }],
+            generationConfig: { temperature: 0.25 },
+          }),
+        }
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          candidates?: Array<{
+            content?: { parts?: Array<{ text?: string }> };
+          }>;
+        };
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (text) {
+          return { text, provider: "gemini" };
+        }
+      }
+    } catch {
+      // Fall through cleanly to structured calculated analysis
+    }
   }
-  return text.trim();
+
+  return null;
 }
 
 export async function POST(req: Request) {
@@ -57,7 +108,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Too many AI explanation requests. Please wait a few minutes and try again.",
+            "Too many explanation requests. Please wait a few minutes and try again.",
         },
         { status: 429 }
       );
@@ -74,26 +125,60 @@ export async function POST(req: Request) {
       );
     }
 
-    // Strictly keep ONLY canonical porutham names + boolean match (zero personal details!)
+    // Strictly keep ONLY canonical calculated values — zero names, DOB, time, or place!
     const results = sanitizeExplainResults(body.results);
     if (!results.length) {
       return NextResponse.json({ error: "No results" }, { status: 400 });
     }
 
-    const language: "Tamil" | "English" =
-      body.lang === "ta" ? "Tamil" : "English";
+    const locale: "en" | "ta" = body.lang === "ta" ? "ta" : "en";
+    const language: "Tamil" | "English" = locale === "ta" ? "Tamil" : "English";
 
-    const text = await runWorkersAi(results, language);
-    return NextResponse.json({ text, aiGenerated: true });
-  } catch (err) {
-    const code = err instanceof Error ? err.message : "";
-    return NextResponse.json(
-      {
-        error:
-          code === "AI_BINDING_MISSING"
-            ? "AI explanation unavailable (Workers AI binding 'AI' is not attached yet)"
-            : "AI explanation unavailable",
+    const bride = sanitizeExplainPerson(body.bride);
+    const groom = sanitizeExplainPerson(body.groom);
+    const maximumScore =
+      typeof body.maximumScore === "number" && body.maximumScore > 0
+        ? body.maximumScore
+        : 10;
+    const score =
+      typeof body.score === "number" && Number.isFinite(body.score)
+        ? body.score
+        : results.filter((r) => r.match).length;
+
+    const analysis = buildDeepPoruthamAnalysis({
+      locale,
+      score,
+      maximumScore,
+      results,
+      bride,
+      groom,
+    });
+
+    const aiNarrative = await tryGenerateAiNarrative({
+      language,
+      payload: {
+        score,
+        maximumScore,
+        results,
+        bride: bride ?? null,
+        groom: groom ?? null,
+        keyPlanets: analysis.keyPlanets.map((p) => ({
+          planet: p.planet,
+          role: p.role,
+          impact: p.impact,
+        })),
       },
+    });
+
+    return NextResponse.json({
+      source: aiNarrative ? aiNarrative.provider : "calculated-analysis",
+      aiGenerated: Boolean(aiNarrative),
+      text: aiNarrative ? aiNarrative.text : null,
+      analysis,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Explanation unavailable right now" },
       { status: 503 }
     );
   }

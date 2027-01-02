@@ -6,8 +6,13 @@ import {
 } from "@/lib/astro/prokeralaPorutham";
 import {
   checkExplainRateLimit,
+  sanitizeExplainPerson,
   sanitizeExplainResults,
 } from "@/lib/astro/explainGuard";
+import { buildDeepPoruthamAnalysis } from "@/lib/astro/poruthamDeepAnalysis";
+import { checkMoonUncertainty } from "@/lib/astro/poruthamUncertainty";
+import { localToUtcIso } from "@/lib/astro/normalizeInput";
+import { computeMoonStarQuick } from "@/lib/astro/vedicEngine";
 import { getCloudflareAiBinding, getServerEnv } from "@/lib/cloudflareEnv";
 
 describe("Prokerala 10 Porutham Normalizer", () => {
@@ -239,5 +244,109 @@ describe("Cloudflare Workers Runtime Env & AI Binding Helper", () => {
       if (prevFallback === undefined) delete process.env.TEST_FALLBACK_VAR;
       else process.env.TEST_FALLBACK_VAR = prevFallback;
     }
+  });
+});
+
+describe("Deep Porutham Analysis & Unknown Birth Time Scan", () => {
+  const swatiXshatabhishaResults = [
+    { name: "Dinam" as const, match: true },
+    { name: "Ganam" as const, match: false },
+    { name: "Mahendram" as const, match: true },
+    { name: "Sthree Deergham" as const, match: true },
+    { name: "Yoni" as const, match: false },
+    { name: "Rasi" as const, match: false },
+    { name: "Rasiyathipathi" as const, match: true },
+    { name: "Vasyam" as const, match: false },
+    { name: "Rajju" as const, match: false },
+    { name: "Vedhai" as const, match: true },
+  ];
+
+  it("produces rich EN & TA explanations naming Rahu, Sukran/Shani, Chandran, Guru without vendor or fear words", () => {
+    for (const locale of ["en", "ta"] as const) {
+      const analysis = buildDeepPoruthamAnalysis({
+        locale,
+        score: 4.5,
+        maximumScore: 10,
+        results: swatiXshatabhishaResults,
+        bride: { rashi: "Tula", nakshatra: "Swati", pada: 3, uncertain: true },
+        groom: { rashi: "Kumbha", nakshatra: "Shatabhisha", pada: 1, uncertain: false },
+      });
+
+      assert.equal(analysis.scoreBand, "needs_review");
+      assert.equal(analysis.strengths.length, 5);
+      assert.equal(analysis.watchouts.length, 5);
+      // Critical watchout (Rajju) must be surfaced FIRST
+      assert.equal(analysis.watchouts[0].critical, true);
+      assert.ok(analysis.watchouts[0].name.includes("Rajju"));
+
+      const planetNames = analysis.keyPlanets.map((p) => p.planet).join(" | ");
+      if (locale === "en") {
+        assert.ok(planetNames.includes("Chandran"));
+        assert.ok(planetNames.includes("Sukran") && planetNames.includes("Shani"));
+        assert.ok(planetNames.includes("Rahu"));
+        assert.ok(planetNames.includes("Guru"));
+      } else {
+        assert.ok(planetNames.includes("சந்திரன்"));
+        assert.ok(planetNames.includes("சுக்கிரன்") && planetNames.includes("சனி"));
+        assert.ok(planetNames.includes("ராகு"));
+        assert.ok(planetNames.includes("குரு"));
+      }
+
+      // Uncertain birth time must produce a next step telling user to confirm time
+      assert.ok(
+        analysis.nextSteps.some((s) =>
+          locale === "en" ? /birth time/i.test(s) : s.includes("பிறப்பு நேரம்")
+        )
+      );
+
+      const serialized = JSON.stringify(analysis);
+      assert.equal(/prokerala/i.test(serialized), false);
+      assert.equal(/\b(divorce|death|childless|விவாகரத்து|மரணம்)\b/i.test(serialized), false);
+    }
+  });
+
+  it("strictly strips PII from optional explain person input", () => {
+    const clean = sanitizeExplainPerson({
+      rashi: "Tula",
+      nakshatra: "Swati",
+      pada: 3,
+      uncertain: true,
+      name: "Secret Name",
+      dob: "2002-12-29",
+      birthDate: "2002-12-29",
+      birthTime: "17:07",
+      place: "Coimbatore",
+      country: "India",
+    });
+
+    assert.deepEqual(clean, {
+      rashi: "Tula",
+      nakshatra: "Swati",
+      pada: 3,
+      uncertain: true,
+    });
+    assert.equal(sanitizeExplainPerson({ rashi: "Invalid", nakshatra: "Swati", pada: 1 }), undefined);
+    assert.equal(sanitizeExplainPerson({ rashi: "Tula", nakshatra: "Swati", pada: 9 }), undefined);
+  });
+
+  it("scans the full 24-hour day (00:00–23:59) when birth time is unknown", () => {
+    const birthDate = "2002-12-29";
+    const tz = "Asia/Kolkata";
+    const noonUtc = localToUtcIso(birthDate, "12:00", tz);
+    const noonMoon = computeMoonStarQuick(noonUtc, "lahiri");
+
+    const info = checkMoonUncertainty({
+      baseMoon: noonMoon,
+      birthDate,
+      birthUtcIso: noonUtc,
+      timezone: tz,
+      precision: "unknown",
+    });
+
+    assert.equal(info.uncertain, true);
+    assert.ok(info.alternateNakshatras.length >= 2);
+    assert.ok(info.messageEn?.includes("00:00–23:59"));
+    assert.ok(info.messageTa?.includes("00:00–23:59"));
+    assert.ok(info.messageEn?.includes("12:00 PM"));
   });
 });

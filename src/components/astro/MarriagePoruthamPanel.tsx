@@ -15,6 +15,7 @@ import {
 import type { GeoPlaceOption } from "@/app/api/geocode/route";
 import { formatNakshatra, formatRashi, type RashiKey } from "@/lib/astro/i18n";
 import type { AstroLocale } from "@/lib/astro/locale";
+import type { DeepPoruthamAnalysis } from "@/lib/astro/poruthamDeepAnalysis";
 import type { NormalizedPoruthamResult } from "@/lib/astro/prokeralaPorutham";
 import { to24HourString, type Meridiem } from "@/lib/astro/timeFormat";
 import { TodayPanchangamStrip } from "@/components/astro/PanchangamPanel";
@@ -41,9 +42,25 @@ interface PersonCalcResult {
   precision: "exact" | "approximate" | "unknown";
   uncertainty: {
     uncertain: boolean;
+    rashiMayChange?: boolean;
+    nakshatraMayChange?: boolean;
+    padaMayChange?: boolean;
+    alternateRashis?: RashiKey[];
+    alternateNakshatras?: string[];
+    alternateStarPadas?: string[];
+    scanWindowLabelEn?: string | null;
+    scanWindowLabelTa?: string | null;
     messageEn: string | null;
     messageTa: string | null;
   };
+}
+
+interface ExplainApiResponse {
+  source: "workers-ai" | "gemini" | "calculated-analysis";
+  aiGenerated: boolean;
+  text: string | null;
+  analysis: DeepPoruthamAnalysis;
+  error?: string;
 }
 
 interface PoruthamApiResponse {
@@ -135,7 +152,8 @@ function PersonFieldsCard({
   }, [state.geo, state.place]);
 
   const inputCls =
-    "w-full rounded-xl border border-[#dfd0b8] bg-[#fffdf8] px-3 py-2.5 text-sm text-[#2a1215] placeholder:text-[#9c8674] focus:border-[#c98a1f] focus:outline-none focus:ring-2 focus:ring-[#e4a93c]/30";
+    "w-full rounded-xl border border-[#dfd0b8] bg-[#fffdf8] px-3 py-2.5 text-sm text-[#2a1215] placeholder:text-[#9c8674] focus:border-[#c98a1f] focus:outline-none focus:ring-2 focus:ring-[#e4a93c]/30 disabled:cursor-not-allowed disabled:bg-[#f3ece0] disabled:text-[#8c7a6b] disabled:opacity-60";
+  const isTimeUnknown = state.precision === "unknown";
 
   return (
     <div className="temple-card rounded-2xl p-5">
@@ -176,12 +194,16 @@ function PersonFieldsCard({
             </span>
             <select
               value={state.precision}
-              onChange={(e) =>
+              onChange={(e) => {
+                const nextPrecision = e.target.value as PersonFormState["precision"];
                 onChange({
                   ...state,
-                  precision: e.target.value as PersonFormState["precision"],
-                })
-              }
+                  precision: nextPrecision,
+                  ...(nextPrecision === "unknown"
+                    ? { hour12: "", minute: "", period: "" }
+                    : {}),
+                });
+              }}
               className={inputCls}
             >
               <option value="exact">
@@ -191,7 +213,7 @@ function PersonFieldsCard({
                 {locale === "ta" ? "தோராயம் (±60 நி)" : "Approx (±60m)"}
               </option>
               <option value="unknown">
-                {locale === "ta" ? "தெரியாது (Unknown)" : "Unknown"}
+                {locale === "ta" ? "தெரியாது" : "Unknown"}
               </option>
             </select>
           </label>
@@ -199,14 +221,19 @@ function PersonFieldsCard({
 
         <div className="space-y-1">
           <span className="font-semibold text-[#4a262a]">
-            {locale === "ta"
-              ? "பிறந்த நேரம் (AM/PM) · Time *"
-              : "Birth Time (AM/PM) *"}
+            {isTimeUnknown
+              ? locale === "ta"
+                ? "பிறந்த நேரம் (தேவையில்லை — தெரியாது)"
+                : "Birth Time (Not needed — Unknown)"
+              : locale === "ta"
+                ? "பிறந்த நேரம் (AM/PM) · Time *"
+                : "Birth Time (AM/PM) *"}
           </span>
           <div className="grid grid-cols-3 gap-2">
             <select
               aria-label={`${titleEn} Hour`}
               value={state.hour12}
+              disabled={isTimeUnknown}
               onChange={(e) => onChange({ ...state, hour12: e.target.value })}
               className={inputCls}
             >
@@ -220,6 +247,7 @@ function PersonFieldsCard({
             <select
               aria-label={`${titleEn} Minute`}
               value={state.minute}
+              disabled={isTimeUnknown}
               onChange={(e) => onChange({ ...state, minute: e.target.value })}
               className={inputCls}
             >
@@ -233,6 +261,7 @@ function PersonFieldsCard({
             <select
               aria-label={`${titleEn} AM/PM`}
               value={state.period}
+              disabled={isTimeUnknown}
               onChange={(e) =>
                 onChange({ ...state, period: e.target.value as Meridiem | "" })
               }
@@ -243,6 +272,13 @@ function PersonFieldsCard({
               <option value="PM">PM</option>
             </select>
           </div>
+          {isTimeUnknown && (
+            <p className="mt-1.5 rounded-lg border border-[#eab308]/60 bg-[#fffbeb] px-2.5 py-1.5 text-[11px] leading-relaxed text-[#78350f]">
+              {locale === "ta"
+                ? "பிறப்பு நேரம் தெரியாததால் உள்ளீடு தேவையில்லை. அன்றைய நாள் முழுவதும் (00:00–23:59) சந்திர ராசி/நட்சத்திர மாற்றம் சரிபார்க்கப்பட்டு, மதியம் 12:00 PM தற்காலிக அடிப்படையாகப் பயன்படுத்தப்படும்."
+                : "No birth time needed. The full calendar day (00:00–23:59) is scanned for Moon Rasi/Nakshatra changes, using 12:00 PM noon as the provisional reference."}
+            </p>
+          )}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
@@ -338,14 +374,14 @@ export function MarriagePoruthamPanel({
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   const [aiLoading, setAiLoading] = useState(false);
-  const [aiText, setAiText] = useState<string | null>(null);
+  const [aiResult, setAiResult] = useState<ExplainApiResponse | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const aiSectionRef = useRef<HTMLDivElement | null>(null);
 
   function validatePerson(p: PersonFormState, label: string): string | null {
     if (!p.name.trim()) return `${label}: Name is required`;
     if (!p.date) return `${label}: Birth Date is required`;
-    if (!p.hour12 || !p.minute || !p.period)
+    if (p.precision !== "unknown" && (!p.hour12 || !p.minute || !p.period))
       return `${label}: Birth Time (Hour, Min, AM/PM) is required`;
     if (!p.place.trim() || !p.country.trim())
       return `${label}: Birth Place & Country are required`;
@@ -355,7 +391,7 @@ export function MarriagePoruthamPanel({
   async function handleCheckMatch(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setAiText(null);
+    setAiResult(null);
     setAiError(null);
 
     const bErr = validatePerson(bride, locale === "ta" ? "மணமகள்" : "Bride");
@@ -373,8 +409,14 @@ export function MarriagePoruthamPanel({
       return;
     }
 
-    const bTime = to24HourString(bride.hour12, bride.minute, bride.period as Meridiem);
-    const gTime = to24HourString(groom.hour12, groom.minute, groom.period as Meridiem);
+    const bTime =
+      bride.precision === "unknown"
+        ? "12:00"
+        : to24HourString(bride.hour12, bride.minute, bride.period as Meridiem);
+    const gTime =
+      groom.precision === "unknown"
+        ? "12:00"
+        : to24HourString(groom.hour12, groom.minute, groom.period as Meridiem);
 
     setLoading(true);
     try {
@@ -450,36 +492,55 @@ export function MarriagePoruthamPanel({
     setAiError(null);
 
     try {
-      // Strictly send ONLY canonical porutham names + boolean match (zero names/DOB/place!)
+      // Strictly send ONLY calculated values (zero names, DOB, birth time, place, or country!)
       const payload = {
         lang: locale,
+        score: response.porutham.score,
+        maximumScore: response.porutham.maximumScore,
         results: response.porutham.matches.map((m) => ({
           name: m.name,
           match: m.match,
         })),
+        bride: {
+          rashi: response.bride.rashi,
+          nakshatra: response.bride.nakshatra,
+          pada: response.bride.pada,
+          uncertain: response.bride.uncertainty.uncertain,
+        },
+        groom: {
+          rashi: response.groom.rashi,
+          nakshatra: response.groom.nakshatra,
+          pada: response.groom.pada,
+          uncertain: response.groom.uncertainty.uncertain,
+        },
       };
       const res = await fetch("/api/explain", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { text?: string; error?: string };
-      if (!res.ok || !data.text) {
+      const data = (await res.json()) as ExplainApiResponse;
+      if (!res.ok || !data.analysis) {
         setAiError(
           locale === "ta"
-            ? "AI விளக்கம் இப்போது கிடைக்கவில்லை. கணிக்கப்பட்ட 10 பொருத்த முடிவுகள் பாதுகாப்பாகக் காட்டப்பட்டுள்ளன."
+            ? "விளக்கம் இப்போது கிடைக்கவில்லை. கணிக்கப்பட்ட 10 பொருத்த முடிவுகள் பாதுகாப்பாகக் காட்டப்பட்டுள்ளன."
             : data.error ??
-              "AI explanation is currently unavailable. Your calculated 10 Porutham results remain shown above."
+              "Explanation is currently unavailable. Your calculated 10 Porutham results remain shown above."
         );
         return;
       }
-      setAiText(data.text);
-      aiSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setAiResult(data);
+      setTimeout(() => {
+        aiSectionRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 60);
     } catch {
       setAiError(
         locale === "ta"
-          ? "AI சேவையுடன் இணைக்க முடியவில்லை."
-          : "Unable to reach the AI explanation service."
+          ? "விளக்கச் சேவையுடன் இணைக்க முடியவில்லை."
+          : "Unable to reach the explanation service."
       );
     } finally {
       setAiLoading(false);
@@ -590,14 +651,33 @@ export function MarriagePoruthamPanel({
                   </p>
                   <p className="mt-0.5 text-[11px] text-[#6f5748]">
                     {item.data.degreeInSign.toFixed(2)}° · {response.engine.tradition} (Lahiri)
+                    {item.data.precision === "unknown"
+                      ? locale === "ta"
+                        ? " · மதியம் 12:00 PM அடிப்படை"
+                        : " · 12:00 PM reference"
+                      : ""}
                   </p>
                   {item.data.uncertainty.uncertain && (
-                    <p className="mt-2 rounded-lg border border-[#eab308] bg-[#fffbeb] px-2.5 py-2 text-[11px] font-semibold text-[#78350f]">
-                      ⚠{" "}
-                      {locale === "ta"
-                        ? item.data.uncertainty.messageTa
-                        : item.data.uncertainty.messageEn}
-                    </p>
+                    <div className="mt-2 space-y-1.5 rounded-lg border border-[#eab308] bg-[#fffbeb] px-2.5 py-2 text-[11px] text-[#78350f]">
+                      <p className="font-semibold leading-relaxed">
+                        ⚠{" "}
+                        {locale === "ta"
+                          ? item.data.uncertainty.messageTa
+                          : item.data.uncertainty.messageEn}
+                      </p>
+                      {(item.data.uncertainty.alternateNakshatras?.length ?? 0) > 1 && (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {item.data.uncertainty.alternateNakshatras!.map((star) => (
+                            <span
+                              key={star}
+                              className="rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-[#78350f] ring-1 ring-[#eab308]/50"
+                            >
+                              {formatNakshatra(star, locale)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               ))}
@@ -840,7 +920,7 @@ export function MarriagePoruthamPanel({
                     })}
                   </div>
 
-                  {/* AI விளக்கம் Button (sends ONLY { lang, results: [{ name, match }] }) */}
+                  {/* AI விளக்கம் Button (sends ONLY calculated values — zero PII) */}
                   <button
                     type="button"
                     onClick={() => void handleAskAiExplain()}
@@ -851,34 +931,35 @@ export function MarriagePoruthamPanel({
                     <span>
                       {aiLoading
                         ? locale === "ta"
-                          ? "AI விளக்கம் தயாராகிறது…"
-                          : "Generating AI explanation…"
+                          ? "விரிவான விளக்கம் தயாராகிறது…"
+                          : "Preparing full explanation…"
                         : locale === "ta"
                           ? "AI விளக்கம்"
                           : "AI விளக்கம் · Explain"}
                     </span>
                   </button>
 
-                  <div ref={aiSectionRef}>
-                    {aiError && (
-                      <p className="rounded-xl border border-[#eab308] bg-[#fffbeb] p-3 text-xs text-[#78350f]">
-                        {aiError}
-                      </p>
-                    )}
-                    {aiText && (
-                      <div className="rounded-xl border border-[#d6b26a] bg-[#fff8e8] p-3.5 text-xs leading-relaxed text-[#2a1215]">
-                        <p className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-[#3f1452] px-2.5 py-0.5 text-[10px] font-bold text-[#ffe49c]">
-                          <Sparkles className="h-3 w-3" />
-                          <span>
-                            {locale === "ta"
-                              ? "AI உருவாக்கிய விளக்கம்"
-                              : "AI-generated explanation"}
-                          </span>
-                        </p>
-                        <p className="whitespace-pre-line">{aiText}</p>
-                      </div>
-                    )}
-                  </div>
+                  {aiError && (
+                    <p className="rounded-xl border border-[#eab308] bg-[#fffbeb] p-3 text-xs text-[#78350f]">
+                      {aiError}
+                    </p>
+                  )}
+                  {aiResult && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        aiSectionRef.current?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        })
+                      }
+                      className="w-full rounded-xl border border-[#d6b26a] bg-[#fff8e8] px-3 py-2 text-center text-xs font-bold text-[#3f1452] hover:bg-[#fef0cc]"
+                    >
+                      {locale === "ta"
+                        ? "கீழே முழு விளக்கம் தயாராக உள்ளது ↓"
+                        : "Full explanation shown below ↓"}
+                    </button>
+                  )}
 
                   <p className="text-center text-[10px] text-[#7b5720]">
                     {locale === "ta"
@@ -890,6 +971,213 @@ export function MarriagePoruthamPanel({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Full-Width Spacious AI விளக்கம் & Deep Analysis Panel */}
+      <div ref={aiSectionRef} className="scroll-mt-6">
+        {aiLoading && (
+          <div className="temple-card rounded-[26px] border-2 border-[#d6b26a] bg-[#fffcf7] p-6 text-center text-sm font-semibold text-[#3f1452]">
+            <Sparkles className="mx-auto mb-2 h-6 w-6 animate-pulse text-[#c98a1f]" />
+            {locale === "ta"
+              ? "10 பொருத்தங்கள், பொருந்தாத காரணங்கள் மற்றும் முக்கியக் கிரகங்களின் தாக்கத்தைத் தொகுக்கிறது…"
+              : "Synthesizing matched strengths, caution areas, and key planetary influences…"}
+          </div>
+        )}
+
+        {aiResult && !aiLoading && (
+          <RevealSection>
+            <div className="overflow-hidden rounded-[26px] border-2 border-[#3f1452] bg-[#fffcf7] shadow-2xl">
+              {/* Header */}
+              <div className="bg-gradient-to-r from-[#240a34] via-[#3f1452] to-[#531c68] px-6 py-5 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5 text-[#f4cf77]" />
+                    <h3 className="text-lg font-extrabold sm:text-xl">
+                      {locale === "ta"
+                        ? "AI விளக்கம் · முழுமையான பொருத்த அலசல்"
+                        : "AI Explanation · Detailed Match Breakdown"}
+                    </h3>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#f4cf77]/20 px-3 py-1 text-[11px] font-bold text-[#ffe49c] ring-1 ring-[#f4cf77]/40">
+                    {aiResult.aiGenerated
+                      ? locale === "ta"
+                        ? "AI உருவாக்கிய விளக்கம்"
+                        : "AI-generated explanation"
+                      : locale === "ta"
+                        ? "கணிப்பு அடிப்படையிலான விரிவான விளக்கம்"
+                        : "Detailed Chart-Based Analysis"}
+                  </span>
+                </div>
+                <p className="mt-2 text-base font-bold text-[#ffe8ad]">
+                  {aiResult.analysis.headline}
+                </p>
+              </div>
+              <div className="h-1 bg-[#d8a23b]" />
+
+              <div className="space-y-6 p-5 sm:p-6">
+                {/* Overview Summary */}
+                <div
+                  className={`rounded-2xl border p-4 text-sm leading-relaxed ${
+                    aiResult.analysis.scoreBand === "strong"
+                      ? "border-[#15803d]/35 bg-[#f0fdf4] text-[#14532d]"
+                      : aiResult.analysis.scoreBand === "balanced"
+                        ? "border-[#d6b26a] bg-[#fff9eb] text-[#3b1c47]"
+                        : "border-[#b91c1c]/35 bg-[#fef2f2] text-[#7f1d1d]"
+                  }`}
+                >
+                  <p className="font-bold">
+                    {locale === "ta"
+                      ? "ஏன் இந்தப் பொருத்தம் இப்படி உள்ளது?"
+                      : "Why this match reads this way"}
+                  </p>
+                  <p className="mt-1.5">{aiResult.analysis.overview}</p>
+                </div>
+
+                {/* Optional Live AI Narrative (only when Workers AI / Gemini replied) */}
+                {aiResult.aiGenerated && aiResult.text && (
+                  <div className="rounded-2xl border border-[#d6b26a] bg-[#fff8e8] p-4 text-sm leading-relaxed text-[#2a1215]">
+                    <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#3f1452] px-2.5 py-0.5 text-[11px] font-bold text-[#ffe49c]">
+                      <Sparkles className="h-3 w-3" />
+                      <span>
+                        {locale === "ta"
+                          ? "எளிய நடையில் AI சுருக்கம்"
+                          : "Plain-language AI summary"}
+                      </span>
+                    </p>
+                    <p className="whitespace-pre-line">{aiResult.text}</p>
+                  </div>
+                )}
+
+                {/* Strengths vs Areas Needing Attention */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {/* What Works Well */}
+                  <div className="rounded-2xl border border-[#15803d]/35 bg-[#f0fdf4] p-4">
+                    <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#166534]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>
+                        {locale === "ta"
+                          ? `பொருந்தும் பலங்கள் (${aiResult.analysis.strengths.length})`
+                          : `What Works Well (${aiResult.analysis.strengths.length})`}
+                      </span>
+                    </h4>
+                    {aiResult.analysis.strengths.length === 0 ? (
+                      <p className="mt-2 text-xs text-[#14532d]/80">
+                        {locale === "ta"
+                          ? "எந்தப் பொருத்தமும் பொருந்தவில்லை; முழு D1/D9 ஜாதக ஆய்வு அவசியம்."
+                          : "No individual poruthams matched here; full D1/D9 chart review is essential."}
+                      </p>
+                    ) : (
+                      <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-[#14532d]">
+                        {aiResult.analysis.strengths.map((s) => (
+                          <li
+                            key={s.name}
+                            className="rounded-xl border border-[#15803d]/20 bg-white/80 p-3"
+                          >
+                            <p className="font-extrabold text-[#166534]">{s.name}</p>
+                            <p className="mt-1">{s.summary}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  {/* Areas Needing Attention */}
+                  <div className="rounded-2xl border border-[#b91c1c]/35 bg-[#fef2f2] p-4">
+                    <h4 className="flex items-center gap-2 text-sm font-extrabold text-[#991b1b]">
+                      <AlertTriangle className="h-4 w-4 shrink-0" />
+                      <span>
+                        {locale === "ta"
+                          ? `கவனிக்க வேண்டியவை (${aiResult.analysis.watchouts.length})`
+                          : `Areas Needing Patience / Review (${aiResult.analysis.watchouts.length})`}
+                      </span>
+                    </h4>
+                    {aiResult.analysis.watchouts.length === 0 ? (
+                      <p className="mt-2 text-xs text-[#166534]">
+                        {locale === "ta"
+                          ? "10 பொருத்தங்களும் நன்றாகப் பொருந்துகின்றன."
+                          : "All 10 poruthams match cleanly."}
+                      </p>
+                    ) : (
+                      <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-[#7f1d1d]">
+                        {aiResult.analysis.watchouts.map((w) => (
+                          <li
+                            key={w.name}
+                            className={`rounded-xl border p-3 ${
+                              w.critical
+                                ? "border-[#b91c1c] bg-white font-medium"
+                                : "border-[#b91c1c]/20 bg-white/80"
+                            }`}
+                          >
+                            <p className="flex items-center gap-1.5 font-extrabold text-[#991b1b]">
+                              {w.critical && <ShieldAlert className="h-3.5 w-3.5 shrink-0" />}
+                              <span>{w.name}</span>
+                              {w.critical && (
+                                <span className="rounded-full bg-[#b91c1c] px-2 py-0.5 text-[10px] font-bold text-white">
+                                  {locale === "ta" ? "முக்கியம்" : "Key Check"}
+                                </span>
+                              )}
+                            </p>
+                            <p className="mt-1">{w.summary}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+
+                {/* Key Planets That Matter Most */}
+                <div className="space-y-3">
+                  <h4 className="text-base font-extrabold text-[#2b1038]">
+                    {locale === "ta"
+                      ? "முக்கியப் பங்கு வகிக்கும் கிரகங்கள் (Which Planets Matter Most)"
+                      : "Key Planets That Matter Most"}
+                  </h4>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {aiResult.analysis.keyPlanets.map((kp) => (
+                      <div
+                        key={kp.planet}
+                        className={`rounded-2xl border p-4 text-xs leading-relaxed ${
+                          kp.tone === "positive"
+                            ? "border-[#15803d]/35 bg-[#f0fdf4] text-[#14532d]"
+                            : kp.tone === "attention"
+                              ? "border-[#d97706]/45 bg-[#fffbeb] text-[#78350f]"
+                              : "border-[#e2d0b4] bg-[#fdf6eb] text-[#3b1c47]"
+                        }`}
+                      >
+                        <p className="text-sm font-extrabold">{kp.planet}</p>
+                        <p className="mt-0.5 text-[11px] font-bold opacity-85">
+                          {kp.role}
+                        </p>
+                        <p className="mt-2">{kp.impact}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Next Steps */}
+                <div className="rounded-2xl border border-[#e2d0b4] bg-[#fffaf0] p-4">
+                  <h4 className="text-sm font-extrabold text-[#3f1452]">
+                    {locale === "ta"
+                      ? "அடுத்த கட்ட வழிகாட்டுதல்"
+                      : "Practical Next Steps"}
+                  </h4>
+                  <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-[#4a262a]">
+                    {aiResult.analysis.nextSteps.map((step) => (
+                      <li key={step} className="flex items-start gap-2">
+                        <span className="mt-0.5 text-[#c98a1f]">•</span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <p className="text-center text-[11px] text-[#7b5720]">
+                  {aiResult.analysis.disclaimer}
+                </p>
+              </div>
+            </div>
+          </RevealSection>
+        )}
       </div>
     </div>
   );

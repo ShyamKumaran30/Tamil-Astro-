@@ -3,27 +3,40 @@ import { z } from "zod";
 import { resolveBirthInput } from "@/lib/astro/normalizeInput";
 import { fetchProkeralaPorutham } from "@/lib/astro/prokeralaPorutham";
 import { computeMoonStarQuick } from "@/lib/astro/vedicEngine";
-import type { RashiKey } from "@/lib/astro/i18n";
+import { checkMoonUncertainty } from "@/lib/astro/poruthamUncertainty";
 
 export const dynamic = "force-dynamic";
 
 const ENGINE_VERSION = "jpl-lahiri-v6";
 
-const personSchema = z.object({
-  name: z.string().trim().min(1, "Name required").max(80),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
-  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM"),
-  place: z.string().trim().min(2, "Place required").max(120),
-  country: z.string().trim().min(2, "Country required").max(100),
-  precision: z.enum(["exact", "approximate", "unknown"]).default("exact"),
-  coordinates: z
-    .object({
-      latitude: z.number().min(-90).max(90),
-      longitude: z.number().min(-180).max(180),
-      timezone: z.string().min(1),
-    })
-    .optional(),
-});
+const personSchema = z
+  .object({
+    name: z.string().trim().min(1, "Name required").max(80),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD"),
+    time: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM")
+      .optional(),
+    place: z.string().trim().min(2, "Place required").max(120),
+    country: z.string().trim().min(2, "Country required").max(100),
+    precision: z.enum(["exact", "approximate", "unknown"]).default("exact"),
+    coordinates: z
+      .object({
+        latitude: z.number().min(-90).max(90),
+        longitude: z.number().min(-180).max(180),
+        timezone: z.string().min(1),
+      })
+      .optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.precision !== "unknown" && !val.time) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Birth time is required unless Time Accuracy is set to Unknown.",
+        path: ["time"],
+      });
+    }
+  });
 
 const poruthamRequestSchema = z.object({
   bride: personSchema,
@@ -33,91 +46,6 @@ const poruthamRequestSchema = z.object({
     message: "Consent is required before checking marriage compatibility.",
   }),
 });
-
-export interface UncertaintyInfo {
-  uncertain: boolean;
-  rashiMayChange: boolean;
-  nakshatraMayChange: boolean;
-  padaMayChange: boolean;
-  alternateRashis: RashiKey[];
-  alternateNakshatras: string[];
-  messageEn: string | null;
-  messageTa: string | null;
-}
-
-function checkMoonUncertaintyQuick(
-  baseMoon: ReturnType<typeof computeMoonStarQuick>,
-  birthUtcIso: string,
-  precision: "exact" | "approximate" | "unknown"
-): UncertaintyInfo {
-  if (precision === "exact") {
-    return {
-      uncertain: false,
-      rashiMayChange: false,
-      nakshatraMayChange: false,
-      padaMayChange: false,
-      alternateRashis: [],
-      alternateNakshatras: [],
-      messageEn: null,
-      messageTa: null,
-    };
-  }
-
-  const baseMs = new Date(birthUtcIso).getTime();
-  const offsetsMin =
-    precision === "unknown"
-      ? [-360, -180, -60, 60, 180, 360]
-      : [-60, -30, 30, 60];
-
-  const rashiSet = new Set<RashiKey>([baseMoon.rashi]);
-  const nakSet = new Set<string>([baseMoon.nakshatra]);
-  const padaSet = new Set<string>([`${baseMoon.nakshatra}-${baseMoon.pada}`]);
-
-  for (const deltaMin of offsetsMin) {
-    const shiftedIso = new Date(baseMs + deltaMin * 60_000).toISOString();
-    const m = computeMoonStarQuick(shiftedIso, "lahiri");
-    rashiSet.add(m.rashi);
-    nakSet.add(m.nakshatra);
-    padaSet.add(`${m.nakshatra}-${m.pada}`);
-  }
-
-  const rashiMayChange = rashiSet.size > 1;
-  const nakshatraMayChange = nakSet.size > 1;
-  const padaMayChange = padaSet.size > 1;
-  const uncertain = rashiMayChange || nakshatraMayChange || padaMayChange;
-
-  const windowLabelEn =
-    precision === "unknown" ? "within ±6 hours" : "within ±1 hour";
-  const windowLabelTa =
-    precision === "unknown" ? "±6 மணி நேரத்திற்குள்" : "±1 மணி நேரத்திற்குள்";
-
-  return {
-    uncertain,
-    rashiMayChange,
-    nakshatraMayChange,
-    padaMayChange,
-    alternateRashis: Array.from(rashiSet),
-    alternateNakshatras: Array.from(nakSet),
-    messageEn: uncertain
-      ? `Birth time is marked ${precision}: ${[
-          rashiMayChange ? "Moon Rasi" : null,
-          nakshatraMayChange ? "Nakshatra" : null,
-          padaMayChange && !nakshatraMayChange ? "Pada" : null,
-        ]
-          .filter(Boolean)
-          .join(" / ")} can change ${windowLabelEn}. Verify exact time before final matching.`
-      : null,
-    messageTa: uncertain
-      ? `பிறப்பு நேரம் ${precision === "unknown" ? "தெரியாது" : "தோராயம்"} எனக் குறிக்கப்பட்டுள்ளது: ${windowLabelTa} ${[
-          rashiMayChange ? "சந்திர ராசி" : null,
-          nakshatraMayChange ? "நட்சத்திரம்" : null,
-          padaMayChange && !nakshatraMayChange ? "பாதம்" : null,
-        ]
-          .filter(Boolean)
-          .join(" / ")} மாற வாய்ப்புள்ளது.`
-      : null,
-  };
-}
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -133,6 +61,9 @@ export async function POST(req: Request) {
   const { bride, groom, locale } = parsed.data;
 
   try {
+    const brideTime = bride.precision === "unknown" ? "12:00" : bride.time ?? "12:00";
+    const groomTime = groom.precision === "unknown" ? "12:00" : groom.time ?? "12:00";
+
     // 1. Compute both charts deterministically with verified Thirukanitha (Lahiri, Mean Node)
     const [brideResolved, groomResolved] = await Promise.all([
       resolveBirthInput(
@@ -140,7 +71,7 @@ export async function POST(req: Request) {
           name: bride.name,
           gender: "female",
           date: bride.date,
-          time: bride.time,
+          time: brideTime,
           place: bride.place,
           country: bride.country,
           precision: bride.precision,
@@ -156,7 +87,7 @@ export async function POST(req: Request) {
           name: groom.name,
           gender: "male",
           date: groom.date,
-          time: groom.time,
+          time: groomTime,
           place: groom.place,
           country: groom.country,
           precision: groom.precision,
@@ -172,16 +103,20 @@ export async function POST(req: Request) {
     const brideMoon = computeMoonStarQuick(brideResolved.birthUtcIso, "lahiri");
     const groomMoon = computeMoonStarQuick(groomResolved.birthUtcIso, "lahiri");
 
-    const brideUncertainty = checkMoonUncertaintyQuick(
-      brideMoon,
-      brideResolved.birthUtcIso,
-      bride.precision
-    );
-    const groomUncertainty = checkMoonUncertaintyQuick(
-      groomMoon,
-      groomResolved.birthUtcIso,
-      groom.precision
-    );
+    const brideUncertainty = checkMoonUncertainty({
+      baseMoon: brideMoon,
+      birthDate: bride.date,
+      birthUtcIso: brideResolved.birthUtcIso,
+      timezone: brideResolved.timezone,
+      precision: bride.precision,
+    });
+    const groomUncertainty = checkMoonUncertainty({
+      baseMoon: groomMoon,
+      birthDate: groom.date,
+      birthUtcIso: groomResolved.birthUtcIso,
+      timezone: groomResolved.timezone,
+      precision: groom.precision,
+    });
 
     const calculatedProfiles = {
       bride: {
